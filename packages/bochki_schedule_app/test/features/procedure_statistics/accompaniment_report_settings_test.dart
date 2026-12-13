@@ -31,6 +31,41 @@ void main() {
     model.dispose();
   });
 
+  testWidgets(
+      'closes after each successful open and remains open after failure',
+      (tester) async {
+    var calls = 0;
+    var closes = 0;
+    final model =
+        AccompanimentReportViewModel(CallbackAccompanimentReportOperations(
+      onLoad: () async => (kinds: <ProcedureKind>[], widths: <double>[]),
+      onSetFlag: (_, __, ___) async {},
+      onSetWidths: (_) async {},
+      onOpen: () async {
+        calls++;
+        if (calls == 2) throw StateError('cannot open');
+      },
+    ));
+    await model.load();
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: AccompanimentReportContent(
+                viewModel: model, onClose: () => closes++))));
+    await tester.tap(find.text('Открыть docx'));
+    await tester.pump();
+    expect(closes, 1);
+    await tester.tap(find.text('Открыть docx'));
+    await tester.pump();
+    expect(closes, 1);
+    expect(find.textContaining('Не удалось открыть отчёт'), findsOneWidget);
+    await tester.tap(find.text('Открыть docx'));
+    await tester.pump();
+    expect(closes, 2);
+    expect(find.textContaining('Не удалось открыть отчёт'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
+  });
+
   for (final screenWidth in [1000.0, 500.0]) {
     testWidgets('column boundaries follow dragging at width $screenWidth',
         (tester) async {
