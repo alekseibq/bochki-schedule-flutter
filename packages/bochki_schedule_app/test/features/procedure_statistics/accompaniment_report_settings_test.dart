@@ -31,6 +31,76 @@ void main() {
     model.dispose();
   });
 
+  for (final screenWidth in [1000.0, 500.0]) {
+    testWidgets('column boundaries follow dragging at width $screenWidth',
+        (tester) async {
+      await tester.binding.setSurfaceSize(Size(screenWidth, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      List<double>? saved;
+      final model =
+          AccompanimentReportViewModel(CallbackAccompanimentReportOperations(
+        onLoad: () async => (kinds: <ProcedureKind>[], widths: <double>[]),
+        onSetFlag: (_, __, ___) async {},
+        onSetWidths: (widths) async {
+          saved = List.of(widths);
+        },
+        onOpen: () async {},
+      ));
+      await model.load();
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: AccompanimentReportContent(
+                  viewModel: model, onClose: () {}))));
+      final first = find.byKey(const Key('accompaniment_column_resizer_0'));
+      final second = find.byKey(const Key('accompaniment_column_resizer_1'));
+      final firstX = tester.getCenter(first).dx;
+      final secondX = tester.getCenter(second).dx;
+      await tester.drag(first, const Offset(30, 0));
+      await tester.pump();
+      expect(tester.getCenter(first).dx, greaterThan(firstX + 5));
+      expect(tester.getCenter(first).dx, lessThanOrEqualTo(firstX + 31));
+      expect(tester.getCenter(second).dx, closeTo(secondX, 1));
+      final movedFirst = tester.getCenter(first).dx;
+      await tester.drag(first, const Offset(-30, 0));
+      await tester.pump();
+      expect(tester.getCenter(first).dx, lessThan(movedFirst - 5));
+      await tester.drag(second, const Offset(25, 0));
+      await tester.pump();
+      expect(tester.getCenter(second).dx, greaterThan(secondX + 3));
+      expect(tester.getCenter(second).dx, lessThanOrEqualTo(secondX + 26));
+      final movedSecond = tester.getCenter(second).dx;
+      await tester.drag(second, const Offset(-25, 0));
+      await tester.pump();
+      expect(tester.getCenter(second).dx, lessThan(movedSecond - 3));
+      expect(saved, model.widths);
+      await tester.pumpWidget(const SizedBox.shrink());
+      model.dispose();
+    });
+  }
+
+  test('column widths keep their minimum and reload from settings', () async {
+    var saved = <double>[260, 160, 190];
+    final operations = CallbackAccompanimentReportOperations(
+      onLoad: () async => (kinds: <ProcedureKind>[], widths: saved),
+      onSetFlag: (_, __, ___) async {},
+      onSetWidths: (widths) async {
+        saved = List.of(widths);
+      },
+      onOpen: () async {},
+    );
+    final model = AccompanimentReportViewModel(operations);
+    await model.load();
+    await model.resize(0, -1000, 500);
+    expect(model.widths[0], 120);
+    await model.resize(1, 1000, 500);
+    expect(model.widths[2], 100);
+    final reopened = AccompanimentReportViewModel(operations);
+    await reopened.load();
+    expect(reopened.widths, saved);
+    model.dispose();
+    reopened.dispose();
+  });
+
   testWidgets('saves each flag and closes only after document opens',
       (tester) async {
     final calls = <String>[];
