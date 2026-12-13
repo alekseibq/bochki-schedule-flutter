@@ -28,15 +28,17 @@ Future<void> main(List<String> args) async {
     runApp(
       DesktopWindowUiScale(
         uiScale: windowDescriptorFromArguments(controller.arguments).uiScale,
-        child: kind == DesktopWindowKind.procedureStatistics
-            ? const ProcedureStatisticsWindow()
-            : kind == DesktopWindowKind.freeTime
-                ? const FreeTimeWindow()
-                : kind == DesktopWindowKind.procedureSession
-                    ? const ProcedureSessionWindow()
-                    : kind == DesktopWindowKind.quickReassignments
-                        ? const QuickReassignmentsWindow()
-                        : const DirectoryChildWindow(),
+        child: kind == DesktopWindowKind.statisticsTotalSettings
+            ? const StatisticsTotalSettingsWindow()
+            : kind == DesktopWindowKind.procedureStatistics
+                ? const ProcedureStatisticsWindow()
+                : kind == DesktopWindowKind.freeTime
+                    ? const FreeTimeWindow()
+                    : kind == DesktopWindowKind.procedureSession
+                        ? const ProcedureSessionWindow()
+                        : kind == DesktopWindowKind.quickReassignments
+                            ? const QuickReassignmentsWindow()
+                            : const DirectoryChildWindow(),
       ),
     );
     return;

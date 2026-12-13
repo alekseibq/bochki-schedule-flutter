@@ -12,6 +12,8 @@ final class ProcedureKindDto {
     required this.resourceBusyTime,
     required this.useCapacityRestriction,
     required this.useForPairCount,
+    required this.countInTotal,
+    required this.hasCountInTotalFlag,
     required this.hasCapacityRestrictionFlag,
     required this.hasPairCountFlag,
     required this.deleted,
@@ -35,6 +37,8 @@ final class ProcedureKindDto {
       useCapacityRestriction: json['useCapacityRestriction'] as bool? ??
           ((json['capacity'] as num?)?.toInt() ?? 0) > 0,
       useForPairCount: json['useForPairCount'] as bool? ?? true,
+      countInTotal: json['countInTotal'] as bool? ?? true,
+      hasCountInTotalFlag: json.containsKey('countInTotal'),
       hasCapacityRestrictionFlag: json.containsKey('useCapacityRestriction'),
       hasPairCountFlag: json.containsKey('useForPairCount'),
       deleted: json['deleted'] as bool? ?? false,
@@ -57,6 +61,8 @@ final class ProcedureKindDto {
       resourceBusyTime: persistedProcedureKind.resourceBusyTime,
       useCapacityRestriction: persistedProcedureKind.useCapacityRestriction,
       useForPairCount: persistedProcedureKind.useForPairCount,
+      countInTotal: persistedProcedureKind.countInTotal,
+      hasCountInTotalFlag: true,
       hasCapacityRestrictionFlag: true,
       hasPairCountFlag: true,
       deleted: deleted,
@@ -73,6 +79,8 @@ final class ProcedureKindDto {
   final int? resourceBusyTime;
   final bool useCapacityRestriction;
   final bool useForPairCount;
+  final bool countInTotal;
+  final bool hasCountInTotalFlag;
   final bool hasCapacityRestrictionFlag;
   final bool hasPairCountFlag;
   final bool deleted;
@@ -89,6 +97,7 @@ final class ProcedureKindDto {
       resourceBusyTime: resourceBusyTime,
       useCapacityRestriction: useCapacityRestriction,
       useForPairCount: useForPairCount,
+      countInTotal: countInTotal,
     ).sanitizedForPersistence();
   }
 
@@ -100,6 +109,7 @@ final class ProcedureKindDto {
     int? capacity,
     bool? useCapacityRestriction,
     bool? useForPairCount,
+    bool? countInTotal,
     int? participantBusyTime,
     int? assistantBusyTime,
     bool clearAssistantBusyTime = false,
@@ -116,6 +126,8 @@ final class ProcedureKindDto {
       useCapacityRestriction:
           useCapacityRestriction ?? this.useCapacityRestriction,
       useForPairCount: useForPairCount ?? this.useForPairCount,
+      countInTotal: countInTotal ?? this.countInTotal,
+      hasCountInTotalFlag: hasCountInTotalFlag,
       hasCapacityRestrictionFlag: hasCapacityRestrictionFlag,
       hasPairCountFlag: hasPairCountFlag,
       participantBusyTime: participantBusyTime ?? this.participantBusyTime,
@@ -139,6 +151,7 @@ final class ProcedureKindDto {
       'deleted': deleted,
       'useCapacityRestriction': useCapacityRestriction,
       'useForPairCount': useForPairCount,
+      if (hasCountInTotalFlag) 'countInTotal': countInTotal,
     };
     if (capacity != null) json['capacity'] = capacity;
     if (assistantBusyTime != null) {

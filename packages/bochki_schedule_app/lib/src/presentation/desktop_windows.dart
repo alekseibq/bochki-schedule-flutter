@@ -41,6 +41,7 @@ import '../features/participants/participants_content.dart';
 import '../features/participants/participants_dialog.dart';
 import '../features/participants/participants_view_model.dart';
 import '../features/procedure_statistics/procedure_statistics_dialog.dart';
+import '../features/procedure_statistics/statistics_total_settings.dart';
 import '../features/procedure_statistics/ipc_procedure_statistics_operations.dart';
 import '../features/procedure_statistics/procedure_statistics_view_model.dart';
 import '../features/quick_reassignments/quick_reassignments_dialog.dart';
@@ -57,6 +58,7 @@ import '../features/workdays/workdays_view_model.dart';
 enum DesktopWindowKind {
   main,
   procedureStatistics,
+  statisticsTotalSettings,
   procedureSession,
   freeTime,
   quickReassignments,
@@ -1417,6 +1419,40 @@ final class DesktopWindowCoordinator {
 
   Future<dynamic> _handleCall(MethodCall call) async {
     switch (call.method) {
+      case 'openStatisticsTotalSettings':
+        final args = Map<String, dynamic>.from(call.arguments as Map);
+        await _open(DesktopWindowKind.statisticsTotalSettings,
+            parentWindowId: args['parentWindowId'] as String?);
+        return null;
+      case 'statisticsTotalSnapshot':
+        return {
+          'kinds': (await _services.listProcedureKindsUseCase.execute())
+              .map(_kindMap)
+              .toList(),
+          'widths': _services
+              .uiSettingsRepository.settings.statisticsTotalColumnWidths,
+        };
+      case 'statisticsTotalSetIncluded':
+        final args = Map<String, dynamic>.from(call.arguments as Map);
+        final kinds = await _services.listProcedureKindsUseCase.execute();
+        final kind = kinds.firstWhere((kind) => kind.id == args['id']);
+        await _services.updateProcedureKindUseCase
+            .execute(kind.copyWith(countInTotal: args['included'] as bool));
+        return null;
+      case 'statisticsTotalSetWidths':
+        final widths = (call.arguments as List)
+            .cast<num>()
+            .map((v) => v.toDouble())
+            .toList();
+        await _services.uiSettingsRepository.update(_services
+            .uiSettingsRepository.settings
+            .copyWith(statisticsTotalColumnWidths: widths));
+        return null;
+      case 'setStatisticsHideEmpty':
+        await _services.uiSettingsRepository.update(_services
+            .uiSettingsRepository.settings
+            .copyWith(statisticsHideEmpty: call.arguments as bool));
+        return null;
       case 'statistics':
         final values = Map<String, dynamic>.from(call.arguments as Map);
         final table = await _statistics.execute(
@@ -1655,9 +1691,12 @@ final class DesktopWindowCoordinator {
 
   Map<String, dynamic> _statisticsMap(ProcedureStatisticsTable table) => {
         'workdays': _sessions.workdays.map(_workdayMap).toList(),
+        'hideEmpty':
+            _services.uiSettingsRepository.settings.statisticsHideEmpty,
         'people': table.people.map(_humanMap).toList(),
         'kinds': table.kinds.map(_kindMap).toList(),
         'counts': table.counts,
+        'nonEmptyKindIds': table.nonEmptyKindIds.toList(),
       };
 
   Map<String, dynamic> _gapMap(ScheduleGap gap) => {
@@ -1845,6 +1884,7 @@ Future<void> configureChildWindow(DesktopWindowKind kind) async {
   final isFreeTime = kind == DesktopWindowKind.freeTime;
   final title = switch (kind) {
     DesktopWindowKind.procedureStatistics => 'Статистика процедур',
+    DesktopWindowKind.statisticsTotalSettings => 'Настроить Итого',
     DesktopWindowKind.freeTime => 'Свободное время',
     DesktopWindowKind.quickReassignments => 'Быстрые перестановки',
     DesktopWindowKind.procedureSession => 'Назначенная процедура',
@@ -2057,6 +2097,9 @@ class _ProcedureStatisticsWindowState extends State<ProcedureStatisticsWindow> {
           if (mounted && active != _hasModalChild) {
             setState(() => _hasModalChild = active);
           }
+          if (!active &&
+              values['kind'] == DesktopWindowKind.statisticsTotalSettings.name)
+            await _load();
           return null;
         default:
           throw MissingPluginException('Unknown statistics-window method');
@@ -2087,12 +2130,79 @@ class _ProcedureStatisticsWindowState extends State<ProcedureStatisticsWindow> {
               absorbing: _hasModalChild,
               child: ProcedureStatisticsView(
                 viewModel: _viewModel,
+                onConfigureTotal: () async {
+                  final current = await WindowController.fromCurrentEngine();
+                  await _mainChannel.invokeMethod<void>(
+                      'openStatisticsTotalSettings',
+                      {'parentWindowId': current.windowId});
+                },
                 onAdd: _openedFromProcedureSession
                     ? null
                     : openProcedureSessionFromCurrentWindow,
               )),
         ),
       );
+}
+
+class StatisticsTotalSettingsWindow extends StatefulWidget {
+  const StatisticsTotalSettingsWindow({super.key});
+  @override
+  State<StatisticsTotalSettingsWindow> createState() =>
+      _StatisticsTotalSettingsWindowState();
+}
+
+class _StatisticsTotalSettingsWindowState
+    extends State<StatisticsTotalSettingsWindow> {
+  late final StatisticsTotalViewModel _viewModel;
+  DesktopWindowFeatureHandlerRegistration? _registration;
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = StatisticsTotalViewModel(CallbackStatisticsTotalOperations(
+      onLoad: () async {
+        final data = Map<String, dynamic>.from(
+            await _mainChannel.invokeMethod('statisticsTotalSnapshot') as Map);
+        return (
+          kinds: (data['kinds'] as List)
+              .map((value) =>
+                  _kindFromMap(Map<String, dynamic>.from(value as Map)))
+              .toList(),
+          widths: (data['widths'] as List)
+              .cast<num>()
+              .map((v) => v.toDouble())
+              .toList()
+        );
+      },
+      onSetIncluded: (id, included) async {
+        await _mainChannel.invokeMethod<void>(
+            'statisticsTotalSetIncluded', {'id': id, 'included': included});
+      },
+      onSetWidths: (widths) async {
+        await _mainChannel.invokeMethod<void>(
+            'statisticsTotalSetWidths', widths);
+      },
+    ));
+    _registration = registerCurrentDesktopWindowFeatureHandler((call) async {
+      if (call.method == 'window_reopen') {
+        await _viewModel.load();
+        return null;
+      }
+      throw MissingPluginException('Unknown total-settings method');
+    });
+    unawaited(_viewModel.load());
+  }
+
+  @override
+  void dispose() {
+    _registration?.dispose();
+    _viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(body: StatisticsTotalContent(viewModel: _viewModel)));
 }
 
 class FreeTimeWindow extends StatefulWidget {
@@ -2419,6 +2529,7 @@ Map<String, dynamic> _kindMap(ProcedureKind k) => {
       'shortName': k.shortName,
       'capacity': k.capacity,
       'useCapacityRestriction': k.useCapacityRestriction,
+      'countInTotal': k.countInTotal,
       'participantBusyTime': k.participantBusyTime,
       'assistantBusyTime': k.assistantBusyTime,
       'resourceBusyTime': k.resourceBusyTime
@@ -2430,6 +2541,7 @@ ProcedureKind _kindFromMap(Map<String, dynamic> m) => ProcedureKind(
     shortName: m['shortName'] as String,
     capacity: m['capacity'] as int?,
     useCapacityRestriction: m['useCapacityRestriction'] as bool? ?? true,
+    countInTotal: m['countInTotal'] as bool? ?? true,
     participantBusyTime: m['participantBusyTime'] as int,
     assistantBusyTime: m['assistantBusyTime'] as int?,
     resourceBusyTime: m['resourceBusyTime'] as int?);

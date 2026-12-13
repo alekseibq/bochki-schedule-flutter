@@ -18,7 +18,7 @@ class WorkdaysContent extends StatefulWidget {
     super.key,
   });
 
-  static const defaultColumnWidths = [260.0, 160.0, 116.0, 100.0, 90.0];
+  static const defaultColumnWidths = [260.0, 130.0, 160.0, 100.0, 90.0];
 
   final WorkdaysViewModel viewModel;
   final List<double> columnWidths;
@@ -193,6 +193,10 @@ class _WorkdaysContentState extends State<WorkdaysContent> {
         ),
         child: LayoutBuilder(builder: (context, constraints) {
           final width = _widths.fold<double>(0, (sum, value) => sum + value);
+          final widths = List<double>.of(_widths);
+          if (constraints.maxWidth > width) {
+            widths[0] += constraints.maxWidth - width;
+          }
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
@@ -204,9 +208,9 @@ class _WorkdaysContentState extends State<WorkdaysContent> {
                   height: 32,
                   color: const Color(0xFFF2F5F8),
                   child: Row(children: [
-                    for (var index = 0; index < _widths.length; index++)
+                    for (var index = 0; index < widths.length; index++)
                       _HeaderCell(
-                        width: _widths[index],
+                        width: widths[index],
                         label: const [
                           'Название',
                           'Дата',
@@ -226,7 +230,7 @@ class _WorkdaysContentState extends State<WorkdaysContent> {
                     separatorBuilder: (_, __) =>
                         const Divider(height: 1, color: Color(0xFFD7DFE8)),
                     itemBuilder: (_, index) =>
-                        _row(widget.viewModel.workdays[index]),
+                        _row(widget.viewModel.workdays[index], widths),
                   ),
                 ),
               ]),
@@ -235,7 +239,7 @@ class _WorkdaysContentState extends State<WorkdaysContent> {
         }),
       );
 
-  Widget _row(Workday workday) {
+  Widget _row(Workday workday, List<double> widths) {
     final selected = _selectedWorkdayId == workday.id;
     return InkWell(
       key: Key('workday_row_${workday.id}'),
@@ -245,15 +249,15 @@ class _WorkdaysContentState extends State<WorkdaysContent> {
         color: selected ? const Color(0xFFF0F6FF) : Colors.transparent,
         child: Row(children: [
           _Cell(
-            _widths[0],
+            widths[0],
             Row(children: [
               SizedBox(width: 24, child: Text(selected ? '▶' : '')),
               Expanded(child: Text(workday.name)),
             ]),
           ),
-          _Cell(_widths[1], Text(formatWorkdayDate(workday.calendarDate))),
+          _Cell(widths[1], Text(formatWorkdayDate(workday.calendarDate))),
           _Cell(
-              _widths[2],
+              widths[2],
               TextButton(
                   key: Key('workday_reorder_${workday.id}'),
                   onPressed: widget.viewModel.isSaving
@@ -261,7 +265,7 @@ class _WorkdaysContentState extends State<WorkdaysContent> {
                       : () => widget.onOpenReorder(workday),
                   child: const Text('Перестановки'))),
           _Cell(
-              _widths[3],
+              widths[3],
               TextButton(
                   key: Key('workday_edit_${workday.id}'),
                   onPressed: widget.viewModel.isSaving
@@ -269,7 +273,7 @@ class _WorkdaysContentState extends State<WorkdaysContent> {
                       : () => widget.onOpenEdit(workday),
                   child: const Text('Изм.'))),
           _Cell(
-              _widths[4],
+              widths[4],
               TextButton(
                   key: Key('workday_delete_${workday.id}'),
                   onPressed: widget.viewModel.isSaving
@@ -323,8 +327,13 @@ class _HeaderCell extends StatelessWidget {
                       behavior: HitTestBehavior.opaque,
                       onHorizontalDragUpdate: (details) =>
                           onResize(details.delta.dx),
-                      child:
-                          const SizedBox(width: 8, height: double.infinity)))),
+                      child: Container(
+                        width: 8,
+                        height: double.infinity,
+                        alignment: Alignment.centerRight,
+                        child: const VerticalDivider(
+                            width: 1, thickness: 1, color: Color(0xFFD7DFE8)),
+                      )))),
         ]),
       );
 }

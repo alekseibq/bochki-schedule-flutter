@@ -6,6 +6,17 @@ import 'package:bochki_schedule_infra/bochki_schedule_infra.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('statistics settings default for legacy files and round-trip', () {
+    final legacy = UiSettings.fromJson({'uiScale': 1.1});
+    expect(legacy.statisticsHideEmpty, isTrue);
+    expect(legacy.statisticsTotalColumnWidths, isEmpty);
+    final restored = UiSettings.fromJson(const UiSettings(
+        statisticsHideEmpty: false,
+        statisticsTotalColumnWidths: [300, 150]).toJson());
+    expect(restored.statisticsHideEmpty, isFalse);
+    expect(restored.statisticsTotalColumnWidths, [300, 150]);
+  });
+
   test('round-trips procedure kinds column widths', () {
     const settings = UiSettings(
       procedureKindsColumnWidths: [36, 140, 80, 50, 50, 50, 50, 60, 60],

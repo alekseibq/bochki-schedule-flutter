@@ -5,9 +5,14 @@ import '../../domain/workdays/workday.dart';
 import 'procedure_statistics_operations.dart';
 
 final class IpcProcedureStatisticsOperations
-    implements ProcedureStatisticsOperations {
-  const IpcProcedureStatisticsOperations(this._invoke);
+    extends ProcedureStatisticsOperations {
+  IpcProcedureStatisticsOperations(this._invoke);
   final Future<Object?> Function(String method, Object? arguments) _invoke;
+
+  @override
+  Future<void> setHideEmpty(bool value) async {
+    await _invoke('setStatisticsHideEmpty', value);
+  }
 
   @override
   Future<ProcedureStatisticsSnapshot> load(
@@ -23,6 +28,7 @@ final class IpcProcedureStatisticsOperations
         .map((value) => Map<String, dynamic>.from(value as Map))
         .toList();
     return ProcedureStatisticsSnapshot(
+      hideEmpty: result['hideEmpty'] as bool? ?? true,
       workdays: maps('workdays')
           .map((m) => Workday(
               id: m['id'] as String,
@@ -47,11 +53,15 @@ final class IpcProcedureStatisticsOperations
                 capacity: m['capacity'] as int?,
                 useCapacityRestriction:
                     m['useCapacityRestriction'] as bool? ?? true,
+                countInTotal: m['countInTotal'] as bool? ?? true,
                 participantBusyTime: m['participantBusyTime'] as int,
                 assistantBusyTime: m['assistantBusyTime'] as int?,
                 resourceBusyTime: m['resourceBusyTime'] as int?))
             .toList(),
         counts: Map<String, int>.from(result['counts'] as Map? ?? const {}),
+        nonEmptyKindIds: (result['nonEmptyKindIds'] as List? ?? const [])
+            .cast<String>()
+            .toSet(),
       ),
     );
   }

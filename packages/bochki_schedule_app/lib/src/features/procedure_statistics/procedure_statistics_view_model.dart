@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../data/ui_settings/ui_settings_repository.dart';
 import '../../domain/procedure_statistics/build_procedure_statistics_table_use_case.dart';
 import '../../domain/procedure_statistics/procedure_statistics_table.dart';
 import '../../domain/workdays/list_workdays_use_case.dart';
@@ -8,16 +9,19 @@ import 'procedure_statistics_operations.dart';
 final class ProcedureStatisticsViewModel extends ChangeNotifier {
   ProcedureStatisticsViewModel(
       {required BuildProcedureStatisticsTableUseCase buildUseCase,
-      required ListWorkdaysUseCase listWorkdaysUseCase})
+      required ListWorkdaysUseCase listWorkdaysUseCase,
+      UiSettingsRepository? uiSettings})
       : _operations = UseCaseProcedureStatisticsOperations(
           buildUseCase: buildUseCase,
           listWorkdaysUseCase: listWorkdaysUseCase,
+          uiSettings: uiSettings,
         );
   ProcedureStatisticsViewModel.fromOperations(this._operations);
   final ProcedureStatisticsOperations _operations;
   List<Workday> workdays = const [];
   ProcedureStatisticsTable? table;
   bool isLoading = false;
+  bool hideEmpty = true;
   String? error;
   String? dayId;
   ProcedureStatisticsPeopleFilter peopleFilter =
@@ -39,6 +43,7 @@ final class ProcedureStatisticsViewModel extends ChangeNotifier {
       if (_disposed || version != _loadVersion) return;
       workdays = snapshot.workdays;
       table = snapshot.table;
+      hideEmpty = snapshot.hideEmpty;
     } catch (_) {
       if (_disposed || version != _loadVersion) return;
       error = 'Не удалось загрузить статистику процедур.';
@@ -47,6 +52,18 @@ final class ProcedureStatisticsViewModel extends ChangeNotifier {
         isLoading = false;
         notifyListeners();
       }
+    }
+  }
+
+  Future<void> setHideEmpty(bool value) async {
+    hideEmpty = value;
+    notifyListeners();
+    try {
+      await _operations.setHideEmpty(value);
+    } catch (_) {
+      hideEmpty = !value;
+      error = 'Не удалось сохранить настройку статистики.';
+      notifyListeners();
     }
   }
 

@@ -20,6 +20,10 @@ class ProcedureStatisticsContent extends StatefulWidget {
     required this.onPeopleChanged,
     required this.onModeChanged,
     this.onAdd,
+    this.hideEmpty = false,
+    this.onHideEmptyChanged,
+    this.onConfigureTotal,
+    this.totalFor,
     super.key,
   });
 
@@ -36,6 +40,10 @@ class ProcedureStatisticsContent extends StatefulWidget {
   final ValueChanged<ProcedureStatisticsPeopleFilter> onPeopleChanged;
   final ValueChanged<ProcedureStatisticsMode> onModeChanged;
   final Future<void> Function()? onAdd;
+  final bool hideEmpty;
+  final ValueChanged<bool>? onHideEmptyChanged;
+  final VoidCallback? onConfigureTotal;
+  final int Function(Human person)? totalFor;
 
   @override
   State<ProcedureStatisticsContent> createState() =>
@@ -66,61 +74,92 @@ class _ProcedureStatisticsContentState
         ),
         Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Expanded(
-              child: DropdownButtonFormField<String?>(
-                key: const Key('procedure_statistics_day'),
-                value: widget.dayId,
-                decoration: const InputDecoration(labelText: 'День'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Все дни')),
-                  ...widget.workdays.map((day) =>
-                      DropdownMenuItem(value: day.id, child: Text(day.name))),
-                ],
-                onChanged: widget.onDayChanged,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DropdownButtonFormField(
-                value: widget.peopleFilter,
-                decoration: const InputDecoration(labelText: 'Участники'),
-                items: const [
-                  DropdownMenuItem(
-                      value: ProcedureStatisticsPeopleFilter.all,
-                      child: Text('Все')),
-                  DropdownMenuItem(
-                      value: ProcedureStatisticsPeopleFilter.participants,
-                      child: Text('Участники')),
-                  DropdownMenuItem(
-                      value: ProcedureStatisticsPeopleFilter.assistants,
-                      child: Text('Сопровождающие')),
-                ],
-                onChanged: (value) {
-                  if (value != null) widget.onPeopleChanged(value);
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DropdownButtonFormField(
-                value: widget.mode,
-                decoration: const InputDecoration(labelText: 'Режим'),
-                items: const [
-                  DropdownMenuItem(
-                      value: ProcedureStatisticsMode.participation,
-                      child: Text('Участие')),
-                  DropdownMenuItem(
-                      value: ProcedureStatisticsMode.assisting,
-                      child: Text('Ассистирование')),
-                ],
-                onChanged: (value) {
-                  if (value != null) widget.onModeChanged(value);
-                },
-              ),
-            ),
-          ]),
+          child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                      width: constraints.maxWidth < 850
+                          ? 850
+                          : constraints.maxWidth,
+                      child: Row(children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String?>(
+                            key: const Key('procedure_statistics_day'),
+                            isExpanded: true,
+                            value: widget.dayId,
+                            decoration:
+                                const InputDecoration(labelText: 'День'),
+                            items: [
+                              const DropdownMenuItem(
+                                  value: null, child: Text('Все дни')),
+                              ...widget.workdays.map((day) => DropdownMenuItem(
+                                  value: day.id, child: Text(day.name))),
+                            ],
+                            onChanged: widget.onDayChanged,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField(
+                            isExpanded: true,
+                            value: widget.peopleFilter,
+                            decoration:
+                                const InputDecoration(labelText: 'Участники'),
+                            items: const [
+                              DropdownMenuItem(
+                                  value: ProcedureStatisticsPeopleFilter.all,
+                                  child: Text('Все')),
+                              DropdownMenuItem(
+                                  value: ProcedureStatisticsPeopleFilter
+                                      .participants,
+                                  child: Text('Участники')),
+                              DropdownMenuItem(
+                                  value: ProcedureStatisticsPeopleFilter
+                                      .assistants,
+                                  child: Text('Сопровождающие')),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) widget.onPeopleChanged(value);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField(
+                            isExpanded: true,
+                            value: widget.mode,
+                            decoration:
+                                const InputDecoration(labelText: 'Режим'),
+                            items: const [
+                              DropdownMenuItem(
+                                  value: ProcedureStatisticsMode.participation,
+                                  child: Text('Участие')),
+                              DropdownMenuItem(
+                                  value: ProcedureStatisticsMode.assisting,
+                                  child: Text('Сопровождение')),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) widget.onModeChanged(value);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Checkbox(
+                            value: widget.hideEmpty,
+                            onChanged: widget.onHideEmptyChanged == null
+                                ? null
+                                : (value) =>
+                                    widget.onHideEmptyChanged!(value ?? false)),
+                        const Text('Скрыть пустые'),
+                      ])))),
         ),
+        Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextButton(
+                    onPressed: widget.onConfigureTotal,
+                    child: const Text('Настроить Итого')))),
         Expanded(
           child: widget.isLoading
               ? const Center(child: CircularProgressIndicator())
@@ -167,6 +206,10 @@ class _ProcedureStatisticsContentState
                                                         fontSize: 9)))),
                                       );
                                     }),
+                                    const DataColumn(
+                                        label: Text('Итого',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold))),
                                   ],
                                   rows: [
                                     for (final person in widget.people)
@@ -176,10 +219,20 @@ class _ProcedureStatisticsContentState
                                             SizedBox(
                                                 width: 72,
                                                 child: Align(
-                                                    alignment:
-                                                        Alignment.centerRight,
+                                                    alignment: Alignment
+                                                        .centerRight,
                                                     child: Text(
-                                                        '${widget.countFor(person, kind)}'))))),
+                                                        '${widget.countFor(person, kind)}',
+                                                        style: kind
+                                                                .countInTotal
+                                                            ? null
+                                                            : const TextStyle(
+                                                                color: Colors
+                                                                    .black54)))))),
+                                        DataCell(Text(
+                                            '${widget.totalFor?.call(person) ?? 0}',
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.bold))),
                                       ]),
                                   ],
                                 ),

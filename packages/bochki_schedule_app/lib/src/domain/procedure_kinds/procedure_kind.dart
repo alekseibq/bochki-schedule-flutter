@@ -15,6 +15,7 @@ final class ProcedureKind {
     this.resourceBusyTime,
     this.useCapacityRestriction = true,
     this.useForPairCount = true,
+    this.countInTotal = true,
   })  : id = NamedDirectoryEntry.normalizeId(id),
         patternId = patternId.trim(),
         name = NamedDirectoryEntry.normalizeName(name),
@@ -46,6 +47,7 @@ final class ProcedureKind {
   final int? resourceBusyTime;
   final bool useCapacityRestriction;
   final bool useForPairCount;
+  final bool countInTotal;
 
   ProcedureKindPattern get pattern => ProcedureKindPatterns.tryById(patternId)!;
 
@@ -94,6 +96,7 @@ final class ProcedureKind {
     int? capacity,
     bool? useCapacityRestriction,
     bool? useForPairCount,
+    bool? countInTotal,
     int? participantBusyTime,
     int? assistantBusyTime,
     bool clearAssistantBusyTime = false,
@@ -109,6 +112,7 @@ final class ProcedureKind {
       useCapacityRestriction:
           useCapacityRestriction ?? this.useCapacityRestriction,
       useForPairCount: useForPairCount ?? this.useForPairCount,
+      countInTotal: countInTotal ?? this.countInTotal,
       participantBusyTime: participantBusyTime ?? this.participantBusyTime,
       assistantBusyTime: clearAssistantBusyTime
           ? null

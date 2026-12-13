@@ -147,10 +147,14 @@ final class ProcedureSessionTooltipBuilder {
         }
       }
     }
+    free.removeWhere((interval) =>
+        interval.finish - interval.start < kind.resourceBusyTime!);
     return ProcedureSessionTooltipData(
       title: ProcedureSessionTooltipText(title, isBold: true),
       lines: free.isEmpty
-          ? const [ProcedureSessionTooltipLine('Свободных интервалов нет')]
+          ? const [
+              ProcedureSessionTooltipLine('Нет подходящих свободных интервалов')
+            ]
           : [
               for (final interval in free)
                 ProcedureSessionTooltipLine(
