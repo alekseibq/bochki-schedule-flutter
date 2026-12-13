@@ -17,6 +17,16 @@ void main() {
     expect(restored.statisticsTotalColumnWidths, [300, 150]);
   });
 
+  test('accompaniment report widths round-trip and default empty', () {
+    expect(
+        UiSettings.fromJson({'uiScale': 1.1}).accompanimentReportColumnWidths,
+        isEmpty);
+    final settings = UiSettings.fromJson(
+        const UiSettings(accompanimentReportColumnWidths: [260, 160, 190])
+            .toJson());
+    expect(settings.accompanimentReportColumnWidths, [260, 160, 190]);
+  });
+
   test('round-trips procedure kinds column widths', () {
     const settings = UiSettings(
       procedureKindsColumnWidths: [36, 140, 80, 50, 50, 50, 50, 60, 60],

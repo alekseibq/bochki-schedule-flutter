@@ -60,6 +60,8 @@ void main() {
         'useCapacityRestriction': true,
         'useForPairCount': true,
         'countInTotal': true,
+        'includeClientInAccompanimentStatistics': true,
+        'includeCompanionInAccompanimentStatistics': true,
       },
       <String, Object?>{
         'id': 1,
@@ -73,6 +75,8 @@ void main() {
         'useCapacityRestriction': true,
         'useForPairCount': true,
         'countInTotal': true,
+        'includeClientInAccompanimentStatistics': true,
+        'includeCompanionInAccompanimentStatistics': true,
       },
     ]);
     expect(changeNotifications, 0);
@@ -153,6 +157,8 @@ void main() {
         'useCapacityRestriction': true,
         'useForPairCount': true,
         'countInTotal': true,
+        'includeClientInAccompanimentStatistics': true,
+        'includeCompanionInAccompanimentStatistics': true,
       },
       <String, Object?>{
         'id': 1,
@@ -166,6 +172,8 @@ void main() {
         'useCapacityRestriction': true,
         'useForPairCount': true,
         'countInTotal': true,
+        'includeClientInAccompanimentStatistics': true,
+        'includeCompanionInAccompanimentStatistics': true,
       },
     ]);
     expect(changeNotifications, 5);
@@ -242,9 +250,17 @@ void main() {
 
     expect(procedureKind.assistantBusyTime, 40);
     expect(procedureKind.countInTotal, isTrue);
+    expect(procedureKind.includeClientInAccompanimentStatistics, isTrue);
+    expect(procedureKind.includeCompanionInAccompanimentStatistics, isTrue);
     expect(await repository.normalizeLegacyProcedureKinds(), isTrue);
     expect(changeNotifications, 1);
     expect(await repository.normalizeLegacyProcedureKinds(), isFalse);
+    await repository.update(
+        procedureKind.copyWith(includeClientInAccompanimentStatistics: false));
+    final updated = (await repository.list()).single;
+    expect(updated.includeClientInAccompanimentStatistics, isFalse);
+    expect(updated.includeCompanionInAccompanimentStatistics, isTrue);
+
     expect(
         repository
             .applyToDocument(ProjectDocument.initial())

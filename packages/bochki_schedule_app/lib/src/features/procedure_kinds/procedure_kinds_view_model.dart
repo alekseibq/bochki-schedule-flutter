@@ -60,6 +60,8 @@ final class ProcedureKindsViewModel extends ChangeNotifier {
     String? rawCapacity,
     bool useCapacityRestriction = true,
     bool useForPairCount = true,
+    bool includeClientInAccompanimentStatistics = true,
+    bool includeCompanionInAccompanimentStatistics = true,
     bool countInTotal = true,
     required String rawParticipantBusyTime,
     String? rawAssistantBusyTime,
@@ -75,6 +77,10 @@ final class ProcedureKindsViewModel extends ChangeNotifier {
           rawCapacity: rawCapacity,
           useCapacityRestriction: useCapacityRestriction,
           useForPairCount: useForPairCount,
+          includeClientInAccompanimentStatistics:
+              includeClientInAccompanimentStatistics,
+          includeCompanionInAccompanimentStatistics:
+              includeCompanionInAccompanimentStatistics,
           countInTotal: countInTotal,
           rawParticipantBusyTime: rawParticipantBusyTime,
           rawAssistantBusyTime: rawAssistantBusyTime,
@@ -97,6 +103,8 @@ final class ProcedureKindsViewModel extends ChangeNotifier {
     String? rawCapacity,
     bool useCapacityRestriction = true,
     bool useForPairCount = true,
+    bool includeClientInAccompanimentStatistics = true,
+    bool includeCompanionInAccompanimentStatistics = true,
     bool countInTotal = true,
     required String rawParticipantBusyTime,
     String? rawAssistantBusyTime,
@@ -112,6 +120,10 @@ final class ProcedureKindsViewModel extends ChangeNotifier {
           rawCapacity: rawCapacity,
           useCapacityRestriction: useCapacityRestriction,
           useForPairCount: useForPairCount,
+          includeClientInAccompanimentStatistics:
+              includeClientInAccompanimentStatistics,
+          includeCompanionInAccompanimentStatistics:
+              includeCompanionInAccompanimentStatistics,
           countInTotal: countInTotal,
           rawParticipantBusyTime: rawParticipantBusyTime,
           rawAssistantBusyTime: rawAssistantBusyTime,
@@ -191,6 +203,8 @@ final class ProcedureKindsViewModel extends ChangeNotifier {
     required String? rawCapacity,
     required bool useCapacityRestriction,
     required bool useForPairCount,
+    required bool includeClientInAccompanimentStatistics,
+    required bool includeCompanionInAccompanimentStatistics,
     required bool countInTotal,
     required String rawParticipantBusyTime,
     required String? rawAssistantBusyTime,
@@ -204,6 +218,10 @@ final class ProcedureKindsViewModel extends ChangeNotifier {
       capacity: _parseOptionalInt(rawCapacity),
       useCapacityRestriction: useCapacityRestriction,
       useForPairCount: useForPairCount,
+      includeClientInAccompanimentStatistics:
+          includeClientInAccompanimentStatistics,
+      includeCompanionInAccompanimentStatistics:
+          includeCompanionInAccompanimentStatistics,
       countInTotal: countInTotal,
       participantBusyTime: _parseRequiredInt(
         rawParticipantBusyTime,

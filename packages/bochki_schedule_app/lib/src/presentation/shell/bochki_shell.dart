@@ -16,6 +16,7 @@ import '../../features/procedure_sessions/procedure_session_editor_operations.da
 import '../../features/procedure_sessions/procedure_session_editor_view_model.dart';
 import '../../features/procedure_sessions/procedure_sessions_view_model.dart';
 import '../../features/procedure_statistics/procedure_statistics_dialog.dart';
+import '../../features/procedure_statistics/accompaniment_report_settings.dart';
 import '../../features/procedure_statistics/statistics_total_settings.dart';
 import '../../features/procedure_statistics/procedure_statistics_view_model.dart';
 import '../../features/quick_reassignments/quick_reassignments_dialog.dart';
@@ -520,17 +521,50 @@ class _BochkiShellState extends State<BochkiShell> {
   }
 
   Future<void> _openStatistics() async {
+    final coordinator = _desktopWindows;
+    if (coordinator != null) {
+      await coordinator
+          .openDirectory(DesktopWindowKind.accompanimentReportSettings);
+      return;
+    }
+    final services = widget.services;
+    final repository = services.uiSettingsRepository;
+    final model =
+        AccompanimentReportViewModel(CallbackAccompanimentReportOperations(
+      onLoad: () async => (
+        kinds: await services.listProcedureKindsUseCase.execute(),
+        widths: repository.settings.accompanimentReportColumnWidths
+      ),
+      onSetFlag: (id, client, value) async {
+        final kinds = await services.listProcedureKindsUseCase.execute();
+        final kind = kinds.firstWhere((kind) => kind.id == id);
+        await services.updateProcedureKindUseCase.execute(kind.copyWith(
+            includeClientInAccompanimentStatistics: client ? value : null,
+            includeCompanionInAccompanimentStatistics: client ? null : value));
+      },
+      onSetWidths: (widths) async {
+        await repository.update(repository.settings
+            .copyWith(accompanimentReportColumnWidths: widths));
+      },
+      onOpen: () async {
+        final useCase = services.openProcedureStatisticsFileUseCase;
+        if (useCase == null) throw StateError('Report unavailable');
+        await useCase.execute();
+      },
+    ));
     try {
-      final useCase = widget.services.openProcedureStatisticsFileUseCase;
-      if (useCase == null) {
-        return;
-      }
-      await useCase.execute();
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Не удалось сформировать отчёт: $error')),
-      );
+      unawaited(model.load());
+      await showDialog<void>(
+          context: context,
+          builder: (context) => Dialog(
+              child: SizedBox(
+                  width: 720,
+                  height: 600,
+                  child: AccompanimentReportContent(
+                      viewModel: model,
+                      onClose: () => Navigator.of(context).pop()))));
+    } finally {
+      model.dispose();
     }
   }
 

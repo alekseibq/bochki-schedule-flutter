@@ -82,6 +82,10 @@ Map<String, dynamic> procedureKindToMap(ProcedureKind procedureKind) => {
       'shortName': procedureKind.shortName,
       'capacity': procedureKind.capacity,
       'useCapacityRestriction': procedureKind.useCapacityRestriction,
+      'includeClientInAccompanimentStatistics':
+          procedureKind.includeClientInAccompanimentStatistics,
+      'includeCompanionInAccompanimentStatistics':
+          procedureKind.includeCompanionInAccompanimentStatistics,
       'countInTotal': procedureKind.countInTotal,
       'participantBusyTime': procedureKind.participantBusyTime,
       'assistantBusyTime': procedureKind.assistantBusyTime,
@@ -95,6 +99,10 @@ ProcedureKind procedureKindFromMap(Map<String, dynamic> map) => ProcedureKind(
       shortName: map['shortName'] as String,
       capacity: map['capacity'] as int?,
       useCapacityRestriction: map['useCapacityRestriction'] as bool? ?? true,
+      includeClientInAccompanimentStatistics:
+          map['includeClientInAccompanimentStatistics'] as bool? ?? true,
+      includeCompanionInAccompanimentStatistics:
+          map['includeCompanionInAccompanimentStatistics'] as bool? ?? true,
       countInTotal: map['countInTotal'] as bool? ?? true,
       participantBusyTime: map['participantBusyTime'] as int,
       assistantBusyTime: map['assistantBusyTime'] as int?,

@@ -172,6 +172,11 @@ class _ProcedureKindDialogState extends State<ProcedureKindDialog> {
     final savedProcedureKind = widget.isEditing
         ? await widget.viewModel.updateProcedureKind(
             procedureKindId: widget.initialProcedureKind!.id,
+            includeClientInAccompanimentStatistics: widget
+                .initialProcedureKind!.includeClientInAccompanimentStatistics,
+            includeCompanionInAccompanimentStatistics: widget
+                .initialProcedureKind!
+                .includeCompanionInAccompanimentStatistics,
             countInTotal: widget.initialProcedureKind!.countInTotal,
             patternId: _patternId,
             rawName: _nameController.text,

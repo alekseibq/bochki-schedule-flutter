@@ -12,6 +12,10 @@ final class ProcedureKindDto {
     required this.resourceBusyTime,
     required this.useCapacityRestriction,
     required this.useForPairCount,
+    required this.includeClientInAccompanimentStatistics,
+    required this.hasIncludeClientInAccompanimentStatistics,
+    required this.includeCompanionInAccompanimentStatistics,
+    required this.hasIncludeCompanionInAccompanimentStatistics,
     required this.countInTotal,
     required this.hasCountInTotalFlag,
     required this.hasCapacityRestrictionFlag,
@@ -37,6 +41,14 @@ final class ProcedureKindDto {
       useCapacityRestriction: json['useCapacityRestriction'] as bool? ??
           ((json['capacity'] as num?)?.toInt() ?? 0) > 0,
       useForPairCount: json['useForPairCount'] as bool? ?? true,
+      includeClientInAccompanimentStatistics:
+          json['includeClientInAccompanimentStatistics'] as bool? ?? true,
+      hasIncludeClientInAccompanimentStatistics:
+          json.containsKey('includeClientInAccompanimentStatistics'),
+      includeCompanionInAccompanimentStatistics:
+          json['includeCompanionInAccompanimentStatistics'] as bool? ?? true,
+      hasIncludeCompanionInAccompanimentStatistics:
+          json.containsKey('includeCompanionInAccompanimentStatistics'),
       countInTotal: json['countInTotal'] as bool? ?? true,
       hasCountInTotalFlag: json.containsKey('countInTotal'),
       hasCapacityRestrictionFlag: json.containsKey('useCapacityRestriction'),
@@ -61,6 +73,12 @@ final class ProcedureKindDto {
       resourceBusyTime: persistedProcedureKind.resourceBusyTime,
       useCapacityRestriction: persistedProcedureKind.useCapacityRestriction,
       useForPairCount: persistedProcedureKind.useForPairCount,
+      includeClientInAccompanimentStatistics:
+          persistedProcedureKind.includeClientInAccompanimentStatistics,
+      hasIncludeClientInAccompanimentStatistics: true,
+      includeCompanionInAccompanimentStatistics:
+          persistedProcedureKind.includeCompanionInAccompanimentStatistics,
+      hasIncludeCompanionInAccompanimentStatistics: true,
       countInTotal: persistedProcedureKind.countInTotal,
       hasCountInTotalFlag: true,
       hasCapacityRestrictionFlag: true,
@@ -79,6 +97,10 @@ final class ProcedureKindDto {
   final int? resourceBusyTime;
   final bool useCapacityRestriction;
   final bool useForPairCount;
+  final bool includeClientInAccompanimentStatistics;
+  final bool hasIncludeClientInAccompanimentStatistics;
+  final bool includeCompanionInAccompanimentStatistics;
+  final bool hasIncludeCompanionInAccompanimentStatistics;
   final bool countInTotal;
   final bool hasCountInTotalFlag;
   final bool hasCapacityRestrictionFlag;
@@ -97,6 +119,10 @@ final class ProcedureKindDto {
       resourceBusyTime: resourceBusyTime,
       useCapacityRestriction: useCapacityRestriction,
       useForPairCount: useForPairCount,
+      includeClientInAccompanimentStatistics:
+          includeClientInAccompanimentStatistics,
+      includeCompanionInAccompanimentStatistics:
+          includeCompanionInAccompanimentStatistics,
       countInTotal: countInTotal,
     ).sanitizedForPersistence();
   }
@@ -109,6 +135,8 @@ final class ProcedureKindDto {
     int? capacity,
     bool? useCapacityRestriction,
     bool? useForPairCount,
+    bool? includeClientInAccompanimentStatistics,
+    bool? includeCompanionInAccompanimentStatistics,
     bool? countInTotal,
     int? participantBusyTime,
     int? assistantBusyTime,
@@ -126,6 +154,16 @@ final class ProcedureKindDto {
       useCapacityRestriction:
           useCapacityRestriction ?? this.useCapacityRestriction,
       useForPairCount: useForPairCount ?? this.useForPairCount,
+      includeClientInAccompanimentStatistics:
+          includeClientInAccompanimentStatistics ??
+              this.includeClientInAccompanimentStatistics,
+      hasIncludeClientInAccompanimentStatistics:
+          hasIncludeClientInAccompanimentStatistics,
+      includeCompanionInAccompanimentStatistics:
+          includeCompanionInAccompanimentStatistics ??
+              this.includeCompanionInAccompanimentStatistics,
+      hasIncludeCompanionInAccompanimentStatistics:
+          hasIncludeCompanionInAccompanimentStatistics,
       countInTotal: countInTotal ?? this.countInTotal,
       hasCountInTotalFlag: hasCountInTotalFlag,
       hasCapacityRestrictionFlag: hasCapacityRestrictionFlag,
@@ -151,6 +189,12 @@ final class ProcedureKindDto {
       'deleted': deleted,
       'useCapacityRestriction': useCapacityRestriction,
       'useForPairCount': useForPairCount,
+      if (hasIncludeClientInAccompanimentStatistics)
+        'includeClientInAccompanimentStatistics':
+            includeClientInAccompanimentStatistics,
+      if (hasIncludeCompanionInAccompanimentStatistics)
+        'includeCompanionInAccompanimentStatistics':
+            includeCompanionInAccompanimentStatistics,
       if (hasCountInTotalFlag) 'countInTotal': countInTotal,
     };
     if (capacity != null) json['capacity'] = capacity;

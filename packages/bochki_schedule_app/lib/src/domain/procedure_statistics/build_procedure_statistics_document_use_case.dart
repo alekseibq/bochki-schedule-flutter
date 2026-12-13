@@ -26,37 +26,46 @@ final class BuildProcedureStatisticsDocumentUseCase {
     final ordered = List<ProcedureSessionRich>.of(sessions)..sort(_compare);
     final participantCounts = <String, int>{};
     final groupedCounts = <String, int>{};
-    final cells = <String, List<ProcedureStatisticsLine>>{};
+    final cells = <String, List<_ReportEntry>>{};
+    final seenGroups = <String>{};
+    void add(String key, _ReportEntry entry) =>
+        cells.putIfAbsent(key, () => []).add(entry);
     for (final session in ordered) {
       final kind = session.procedureKind;
+      if (kind == null) continue;
       final participantId = session.participantId;
-      final key = '$participantId/${session.dayId}';
-      final procedureName = kind?.shortName ?? 'Не найден';
-      final assistantName = session.assistant?.shortName ?? 'Не найден';
-      final pattern = kind?.patternId;
-      if (participantId != null && pattern == 'single') {
-        final countKey = '$participantId/${session.procedureKindId}';
-        final next = (participantCounts[countKey] ?? 0) + 1;
-        participantCounts[countKey] = next;
-        _add(cells, key, ProcedureStatisticsTextLine('$next $procedureName'),
-            section: _Section.participantSingle);
-      } else if (participantId != null && pattern == 'curated') {
-        _add(cells, key,
-            ProcedureStatisticsTextLine('$procedureName - $assistantName'),
-            section: _Section.participantCurated);
-      }
       final assistantId = session.assistantId;
-      if (assistantId != null && pattern == 'curated') {
-        _add(cells, '$assistantId/${session.dayId}',
-            ProcedureStatisticsTextLine(procedureName),
-            section: _Section.assistedCurated);
+      final pattern = kind.patternId;
+      final name = kind.shortName;
+      if (participantId != null &&
+          kind.includeClientInAccompanimentStatistics) {
+        final countKey = '$participantId/${kind.id}';
+        var number = 0;
+        if (pattern == 'single') {
+          number = participantCounts.update(countKey, (n) => n + 1,
+              ifAbsent: () => 1);
+        } else if (pattern == 'grouped') {
+          number =
+              groupedCounts.update(countKey, (n) => n + 1, ifAbsent: () => 1);
+        }
+        final assistantName = session.assistant?.shortName ?? 'Не найден';
+        final text = switch (pattern) {
+          'curated' => '$name - $assistantName',
+          'grouped' => '$name $number+',
+          _ => '$number $name',
+        };
+        add('$participantId/${session.dayId}',
+            _ReportEntry(session, text, isOwn: true, plainGroup: name));
       }
-      if (participantId != null && pattern == 'grouped') {
-        final countKey = '$participantId/${session.procedureKindId}';
-        final next = (groupedCounts[countKey] ?? 0) + 1;
-        groupedCounts[countKey] = next;
-        _add(cells, key, ProcedureStatisticsTextLine('$procedureName $next+'),
-            section: _Section.grouped);
+      if (assistantId != null &&
+          kind.includeCompanionInAccompanimentStatistics &&
+          (pattern == 'curated' || pattern == 'grouped')) {
+        if (pattern == 'grouped' &&
+            !seenGroups.add(
+                '${session.dayId}/${session.startTime}/${kind.id}/$assistantId'))
+          continue;
+        add('$assistantId/${session.dayId}',
+            _ReportEntry(session, name, isOwn: false));
       }
     }
     final participants = humans.where((item) => item.isParticipant).toList()
@@ -99,7 +108,7 @@ final class BuildProcedureStatisticsDocumentUseCase {
   }
 
   ProcedureStatisticsRow _row(Human human, List<Workday?> workdays,
-          Map<String, List<ProcedureStatisticsLine>> cells,
+          Map<String, List<_ReportEntry>> cells,
           {required bool isAssistant}) =>
       ProcedureStatisticsRow(
         name: human.shortName,
@@ -113,58 +122,47 @@ final class BuildProcedureStatisticsDocumentUseCase {
         ],
       );
 
-  ProcedureStatisticsCell _cell(
-      List<ProcedureStatisticsLine> lines, bool isAssistant) {
-    if (!isAssistant) {
-      return ProcedureStatisticsCell([
-        for (final line in lines)
-          if (line is _SectionLine &&
-              (line.section == _Section.participantCurated ||
-                  line.section == _Section.participantSingle))
-            ProcedureStatisticsTextLine(line.text),
-      ]);
-    }
-    final ownCurated = <ProcedureStatisticsLine>[];
-    final ownSingle = <ProcedureStatisticsLine>[];
-    final assisted = <ProcedureStatisticsLine>[];
-    final grouped = <ProcedureStatisticsLine>[];
-    for (final line in lines) {
-      if (line is _SectionLine) {
-        switch (line.section) {
-          case _Section.assistedCurated:
-            assisted.add(ProcedureStatisticsTextLine(line.text));
-          case _Section.grouped:
-            grouped.add(ProcedureStatisticsTextLine(line.text));
-          case _Section.participantCurated:
-            ownCurated.add(ProcedureStatisticsTextLine(line.text));
-          case _Section.participantSingle:
-            ownSingle.add(ProcedureStatisticsTextLine(line.text));
-        }
-      }
-    }
-    final own = [...ownCurated, ...ownSingle];
-    final result = <ProcedureStatisticsLine>[...own];
-    if (own.isNotEmpty && assisted.isNotEmpty) {
-      result.add(const ProcedureStatisticsDividerLine());
-    }
-    if (assisted.isNotEmpty) {
-      result.add(ProcedureStatisticsTextLine(assisted
-          .whereType<ProcedureStatisticsTextLine>()
-          .map((e) => e.text)
-          .join(', ')));
-    }
-    if ((own.isNotEmpty || assisted.isNotEmpty) && grouped.isNotEmpty) {
-      result.add(const ProcedureStatisticsDividerLine());
-    }
-    result.addAll(grouped);
-    return ProcedureStatisticsCell(result);
+  ProcedureStatisticsCell _cell(List<_ReportEntry> entries, bool isAssistant) {
+    final own = entries.where((entry) => entry.isOwn).toList()
+      ..sort(_compareEntries);
+    final assisted = entries.where((entry) => !entry.isOwn).toList()
+      ..sort(_compareEntries);
+    return ProcedureStatisticsCell([
+      for (final entry in own)
+        ProcedureStatisticsTextLine(
+            !isAssistant && entry.session.procedureKind?.isGrouped == true
+                ? entry.plainGroup!
+                : entry.text),
+      if (isAssistant && own.isNotEmpty && assisted.isNotEmpty)
+        const ProcedureStatisticsDividerLine(),
+      if (isAssistant && assisted.isNotEmpty)
+        ProcedureStatisticsTextLine(
+            assisted.map((entry) => entry.text).join(', ')),
+    ]);
   }
 
-  void _add(Map<String, List<ProcedureStatisticsLine>> target, String key,
-          ProcedureStatisticsTextLine line, {_Section? section}) =>
-      target
-          .putIfAbsent(key, () => [])
-          .add(section == null ? line : _SectionLine(line.text, section));
+  int _compareEntries(_ReportEntry a, _ReportEntry b) {
+    int rank(_ReportEntry e) => e.session.procedureKind!.isCurated
+        ? 0
+        : e.session.procedureKind!.isGrouped
+            ? 1
+            : 2;
+    final type = rank(a).compareTo(rank(b));
+    if (type != 0) return type;
+    final name = a.session.procedureKind!.name
+        .toLowerCase()
+        .compareTo(b.session.procedureKind!.name.toLowerCase());
+    if (name != 0) return name;
+    if (a.isOwn) {
+      final companion = (a.session.assistant?.name ?? '')
+          .toLowerCase()
+          .compareTo((b.session.assistant?.name ?? '').toLowerCase());
+      if (companion != 0) return companion;
+    }
+    final time = a.session.startTime.compareTo(b.session.startTime);
+    return time != 0 ? time : a.session.id.compareTo(b.session.id);
+  }
+
   int _compare(ProcedureSessionRich left, ProcedureSessionRich right) {
     final date = (left.day?.calendarDate ?? DateTime(9999))
         .compareTo(right.day?.calendarDate ?? DateTime(9999));
@@ -177,15 +175,11 @@ final class BuildProcedureStatisticsDocumentUseCase {
       left.name.toLowerCase().compareTo(right.name.toLowerCase());
 }
 
-enum _Section {
-  participantCurated,
-  participantSingle,
-  assistedCurated,
-  grouped,
-}
-
-final class _SectionLine extends ProcedureStatisticsLine {
-  const _SectionLine(this.text, this.section);
+final class _ReportEntry {
+  const _ReportEntry(this.session, this.text,
+      {required this.isOwn, this.plainGroup});
+  final ProcedureSessionRich session;
   final String text;
-  final _Section section;
+  final bool isOwn;
+  final String? plainGroup;
 }

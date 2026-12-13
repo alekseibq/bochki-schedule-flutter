@@ -61,6 +61,8 @@ Run this check on both Windows and macOS:
 
 7. Open «Статистика процедур» and then «Настроить Итого». Toggle a procedure, close the settings window, and verify that the total refreshes. Reopen the settings window, confirm the flag and resized column widths persist, then close the main window with both children open.
 
+8. Open «Статистика по сопровождениям», change both inclusion flags, open the DOCX, and verify that the window closes. Reopen it and verify that the flags and column widths persist; exercise close and reopen and close the main window with this child open.
+
 ## Linux Integration Prerequisites
 
 For local Linux desktop integration runs, install:
