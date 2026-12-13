@@ -88,6 +88,56 @@ void main() {
     expect(find.byKey(const Key('procedure_statistics_day')), findsOneWidget);
   });
 
+  testWidgets(
+      'participant filter includes assistants and matches the client role',
+      (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final context = _buildTestContext(
+      participants: [Participant(id: '1', name: 'Иван')],
+      assistants: [Assistant(id: '2', name: 'Мария')],
+      workdays: [
+        Workday(id: '3', name: 'День', calendarDate: DateTime(2026, 1, 1))
+      ],
+      procedureKinds: [
+        ProcedureKind(
+            id: '4',
+            patternId: 'curated',
+            name: 'Бочка',
+            participantBusyTime: 30,
+            assistantBusyTime: 30)
+      ],
+      procedureSessions: [
+        ProcedureSessionRaw(
+            id: '5',
+            dayId: '3',
+            participantId: '2',
+            assistantId: '1',
+            startTime: '09:00',
+            procedureKindId: '4'),
+        ProcedureSessionRaw(
+            id: '6',
+            dayId: '3',
+            participantId: '1',
+            assistantId: '2',
+            startTime: '10:00',
+            procedureKindId: '4'),
+      ],
+    );
+    await tester.pumpWidget(BochkiScheduleApp(
+        services: context.services, enableDesktopWindows: false));
+    await tester.pumpAndSettle();
+    await tester
+        .tap(find.byKey(const Key('procedure_sessions_participant_filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Мария').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('procedure_session_row_5')), findsOneWidget);
+    expect(find.byKey(const Key('procedure_session_row_6')), findsNothing);
+  });
+
   test('package exports compile', () {
     expect(BochkiScheduleApp, isNotNull);
   });

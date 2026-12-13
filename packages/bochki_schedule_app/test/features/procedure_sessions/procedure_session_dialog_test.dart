@@ -155,6 +155,25 @@ void main() {
         result.lines.map((line) => line.text), ['09:30-10:30', '11:30-20:00']);
   });
 
+  test('explains when no free interval fits the resource duration', () {
+    final kind = ProcedureKind(
+        id: 'kind',
+        patternId: ProcedureKindPatterns.single.patternId,
+        name: 'Процедура',
+        capacity: 1,
+        participantBusyTime: 30,
+        resourceBusyTime: 999);
+    final result = const ProcedureSessionTooltipBuilder().procedureAvailability(
+        dayId: 'day',
+        procedureKindId: kind.id,
+        editingSessionId: '',
+        savedSessions: [],
+        workdays: [],
+        procedureKinds: [kind],
+        programSettings: ProgramSettings.defaults);
+    expect(result.lines.single.text, 'Нет подходящих свободных интервалов');
+  });
+
   test('builds main table person schedule tooltip with current grouped entry',
       () {
     final day = Workday(
