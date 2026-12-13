@@ -13,6 +13,8 @@ final class UiSettings {
     this.procedureKindsColumnWidths = const [],
     this.quickReassignmentsColumnWidths = const [],
     this.workdaysColumnWidths = const [],
+    this.statisticsHideEmpty = true,
+    this.statisticsTotalColumnWidths = const [],
   });
 
   final double uiScale;
@@ -22,6 +24,8 @@ final class UiSettings {
   final List<double> procedureKindsColumnWidths;
   final List<double> quickReassignmentsColumnWidths;
   final List<double> workdaysColumnWidths;
+  final bool statisticsHideEmpty;
+  final List<double> statisticsTotalColumnWidths;
 
   UiSettings copyWith({
     double? uiScale,
@@ -31,6 +35,8 @@ final class UiSettings {
     List<double>? procedureKindsColumnWidths,
     List<double>? quickReassignmentsColumnWidths,
     List<double>? workdaysColumnWidths,
+    bool? statisticsHideEmpty,
+    List<double>? statisticsTotalColumnWidths,
   }) =>
       UiSettings(
         uiScale: uiScale ?? this.uiScale,
@@ -44,6 +50,9 @@ final class UiSettings {
         quickReassignmentsColumnWidths: quickReassignmentsColumnWidths ??
             this.quickReassignmentsColumnWidths,
         workdaysColumnWidths: workdaysColumnWidths ?? this.workdaysColumnWidths,
+        statisticsHideEmpty: statisticsHideEmpty ?? this.statisticsHideEmpty,
+        statisticsTotalColumnWidths:
+            statisticsTotalColumnWidths ?? this.statisticsTotalColumnWidths,
       );
 
   Map<String, Object?> toJson() => {
@@ -55,6 +64,8 @@ final class UiSettings {
         'procedureKindsColumnWidths': procedureKindsColumnWidths,
         'quickReassignmentsColumnWidths': quickReassignmentsColumnWidths,
         'workdaysColumnWidths': workdaysColumnWidths,
+        'statisticsHideEmpty': statisticsHideEmpty,
+        'statisticsTotalColumnWidths': statisticsTotalColumnWidths,
       };
 
   factory UiSettings.fromJson(Object? value) {
@@ -102,6 +113,12 @@ final class UiSettings {
       procedureKindsColumnWidths: procedureKindsWidths,
       quickReassignmentsColumnWidths: quickReassignmentsWidths,
       workdaysColumnWidths: workdaysWidths,
+      statisticsHideEmpty: value['statisticsHideEmpty'] as bool? ?? true,
+      statisticsTotalColumnWidths:
+          (value['statisticsTotalColumnWidths'] as List? ?? const [])
+              .whereType<num>()
+              .map((width) => width.toDouble())
+              .toList(),
     );
   }
 }

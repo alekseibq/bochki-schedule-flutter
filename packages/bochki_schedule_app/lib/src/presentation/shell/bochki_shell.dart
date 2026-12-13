@@ -16,6 +16,7 @@ import '../../features/procedure_sessions/procedure_session_editor_operations.da
 import '../../features/procedure_sessions/procedure_session_editor_view_model.dart';
 import '../../features/procedure_sessions/procedure_sessions_view_model.dart';
 import '../../features/procedure_statistics/procedure_statistics_dialog.dart';
+import '../../features/procedure_statistics/statistics_total_settings.dart';
 import '../../features/procedure_statistics/procedure_statistics_view_model.dart';
 import '../../features/quick_reassignments/quick_reassignments_dialog.dart';
 import '../../features/quick_reassignments/quick_reassignments_view_model.dart';
@@ -545,6 +546,7 @@ class _BochkiShellState extends State<BochkiShell> {
     final viewModel = ProcedureStatisticsViewModel(
       buildUseCase: build,
       listWorkdaysUseCase: widget.services.listWorkdaysUseCase,
+      uiSettings: widget.services.uiSettingsRepository,
     );
     try {
       unawaited(viewModel.load());
@@ -554,6 +556,7 @@ class _BochkiShellState extends State<BochkiShell> {
         barrierDismissible: false,
         builder: (_) => ProcedureStatisticsDialog(
           viewModel: viewModel,
+          onConfigureTotal: _openStatisticsTotalDialog,
           onAdd: openedFromSession
               ? null
               : () => _openProcedureSessionDialog(
@@ -562,6 +565,40 @@ class _BochkiShellState extends State<BochkiShell> {
                   ),
         ),
       );
+    } finally {
+      viewModel.dispose();
+    }
+  }
+
+  Future<void> _openStatisticsTotalDialog() async {
+    final services = widget.services;
+    final repository = services.uiSettingsRepository;
+    final viewModel =
+        StatisticsTotalViewModel(CallbackStatisticsTotalOperations(
+      onLoad: () async => (
+        kinds: await services.listProcedureKindsUseCase.execute(),
+        widths: repository.settings.statisticsTotalColumnWidths
+      ),
+      onSetIncluded: (id, included) async {
+        final kinds = await services.listProcedureKindsUseCase.execute();
+        final kind = kinds.firstWhere((kind) => kind.id == id);
+        await services.updateProcedureKindUseCase
+            .execute(kind.copyWith(countInTotal: included));
+      },
+      onSetWidths: (widths) async {
+        await repository.update(
+            repository.settings.copyWith(statisticsTotalColumnWidths: widths));
+      },
+    ));
+    try {
+      unawaited(viewModel.load());
+      await showDialog<void>(
+          context: context,
+          builder: (context) => Dialog(
+              child: SizedBox(
+                  width: 520,
+                  height: 520,
+                  child: StatisticsTotalContent(viewModel: viewModel))));
     } finally {
       viewModel.dispose();
     }

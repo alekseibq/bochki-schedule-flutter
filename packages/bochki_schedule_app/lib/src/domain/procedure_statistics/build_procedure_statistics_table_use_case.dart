@@ -24,7 +24,8 @@ final class BuildProcedureStatisticsTableUseCase {
       required ProcedureStatisticsPeopleFilter peopleFilter,
       required ProcedureStatisticsMode mode}) async {
     await _days.execute();
-    final people = (await _humans.execute())
+    final allPeople = await _humans.execute();
+    final people = allPeople
         .where((h) => switch (peopleFilter) {
               ProcedureStatisticsPeopleFilter.all => true,
               ProcedureStatisticsPeopleFilter.participants => !h.isAssistant,
@@ -63,6 +64,14 @@ final class BuildProcedureStatisticsTableUseCase {
       }
     }
     return ProcedureStatisticsTable(
-        people: people, kinds: kinds, counts: counts);
+        people: people,
+        kinds: kinds,
+        counts: counts,
+        nonEmptyKindIds: {
+          for (final kind in kinds)
+            if (allPeople
+                .any((human) => (counts['${human.id}/${kind.id}'] ?? 0) > 0))
+              kind.id,
+        });
   }
 }

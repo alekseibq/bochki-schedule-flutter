@@ -59,6 +59,8 @@ Run this check on both Windows and macOS:
 5. With the editor open, close the directory window with the system close button; verify that both windows hide, the main window is focused, and reopening each window reuses it correctly.
 6. Move the parent window to a secondary monitor, then open each child-window type; verify that it first appears once, centered on that monitor, without a flash at the top-left corner.
 
+7. Open «Статистика процедур» and then «Настроить Итого». Toggle a procedure, close the settings window, and verify that the total refreshes. Reopen the settings window, confirm the flag and resized column widths persist, then close the main window with both children open.
+
 ## Linux Integration Prerequisites
 
 For local Linux desktop integration runs, install:
