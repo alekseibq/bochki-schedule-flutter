@@ -303,6 +303,7 @@ Future<void> focusFirstVisibleDirectChildWindow({
 Future<void> hideNativeWindowAfterReportingHidden({
   required DesktopWindowVisibilityNotifier notifyVisibility,
   required Future<void> Function() hideNativeWindow,
+  Future<void> Function()? activateParent,
 }) async {
   await notifyVisibility(false);
   try {
@@ -311,6 +312,7 @@ Future<void> hideNativeWindowAfterReportingHidden({
     await notifyVisibility(true);
     rethrow;
   }
+  await activateParent?.call();
 }
 
 /// The sole production gateway for creating child engines.
@@ -561,10 +563,12 @@ Future<void> initializeDesktopWindowLifecycle() async {
   await _windowLifecycle!.initialize();
 }
 
-Future<void> closeCurrentDesktopWindow({bool cascade = false}) async {
+Future<void> closeCurrentDesktopWindow(
+    {bool cascade = false, bool activateParent = true}) async {
   final lifecycle = _windowLifecycle;
   if (lifecycle == null) return windowManager.close();
-  await lifecycle.close(cascade: cascade, source: 'application');
+  await lifecycle.close(
+      cascade: cascade, source: 'application', activateParent: activateParent);
 }
 
 DesktopWindowFeatureHandlerRegistration
@@ -588,29 +592,6 @@ DesktopWindowCloseRequestHandlerRegistration
   }
   return lifecycle.registerCloseRequestHandler(handler);
 }
-
-/// Hides a reusable child window without destroying its Flutter engine.
-Future<void> hideCurrentDesktopWindow() async {
-  final current = await WindowController.fromCurrentEngine();
-  final descriptor = windowDescriptorFromArguments(current.arguments);
-  await windowManager.hide();
-  try {
-    await _mainChannel.invokeMethod<void>(
-      'childWindowVisibilityChanged',
-      {
-        'windowId': current.windowId,
-        'kind': descriptor.kind.name,
-        'parentWindowId': descriptor.parentWindowId,
-        'visible': false,
-      },
-    );
-  } catch (_) {
-    // The main window may already be closing.
-  }
-}
-
-/// Kept as a compatibility name for the procedure form's close callback.
-Future<void> hideCurrentProcedureSessionWindow() => hideCurrentDesktopWindow();
 
 Future<void> openProcedureSessionFromCurrentWindow([
   Map<String, dynamic> arguments = const {},
@@ -824,6 +805,7 @@ final class DesktopWindowLifecycle with WindowListener {
 
   Future<void> close({
     bool cascade = false,
+    bool activateParent = true,
     required String source,
   }) async {
     if (_closing) return;
@@ -837,7 +819,7 @@ final class DesktopWindowLifecycle with WindowListener {
           _closing = false;
           return;
         }
-        await _hide(activateParent: true);
+        await _hide(activateParent: activateParent);
         _closing = false;
         return;
       }
@@ -934,8 +916,9 @@ final class DesktopWindowLifecycle with WindowListener {
     await hideNativeWindowAfterReportingHidden(
       notifyVisibility: _notifyVisibility,
       hideNativeWindow: windowManager.hide,
+      activateParent:
+          activateParent ? () => _activateParent(current.windowId) : null,
     );
-    if (activateParent) await _activateParent(current.windowId);
   }
 
   Future<bool> _cascadeCloseAndWait(String parentWindowId) async {
@@ -2243,7 +2226,8 @@ class _AccompanimentReportSettingsWindowState
       home: Scaffold(
           body: AccompanimentReportContent(
               viewModel: model,
-              onClose: () => unawaited(hideCurrentDesktopWindow()))));
+              onClose: () => unawaited(
+                  closeCurrentDesktopWindow(activateParent: false)))));
 }
 
 class StatisticsTotalSettingsWindow extends StatefulWidget {
@@ -2307,7 +2291,7 @@ class _StatisticsTotalSettingsWindowState
       home: Scaffold(
           body: StatisticsTotalContent(
               viewModel: _viewModel,
-              onClose: () => unawaited(hideCurrentDesktopWindow()))));
+              onClose: () => unawaited(closeCurrentDesktopWindow()))));
 }
 
 class FreeTimeWindow extends StatefulWidget {

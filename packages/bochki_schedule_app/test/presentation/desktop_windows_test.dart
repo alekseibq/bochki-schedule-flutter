@@ -345,6 +345,38 @@ void main() {
       expect(operations, ['visible:false', 'hide']);
     });
 
+    test('does not re-show the child when parent receives focus during hide',
+        () async {
+      var visible = true;
+      final operations = <String>[];
+      await hideNativeWindowAfterReportingHidden(
+        notifyVisibility: (value) async {
+          visible = value;
+          operations.add('visible:$value');
+        },
+        hideNativeWindow: () async {
+          operations.add('hide');
+          await focusFirstVisibleDirectChildWindow(
+            visibleChildWindowIds: visible ? ['child'] : [],
+            availableWindowIds: ['child'],
+            show: (id) async => operations.add('show:$id'),
+            focus: (id) async => operations.add('focus:$id'),
+          );
+        },
+        activateParent: () async => operations.add('activate-parent'),
+      );
+      expect(operations, ['visible:false', 'hide', 'activate-parent']);
+    });
+
+    test('can leave an external document in focus after hiding', () async {
+      final operations = <String>[];
+      await hideNativeWindowAfterReportingHidden(
+        notifyVisibility: (value) async => operations.add('visible:$value'),
+        hideNativeWindow: () async => operations.add('hide'),
+      );
+      expect(operations, ['visible:false', 'hide']);
+    });
+
     test('restores visibility when native hide fails', () async {
       final operations = <String>[];
 
@@ -356,6 +388,7 @@ void main() {
             operations.add('hide');
             throw StateError('native hide failed');
           },
+          activateParent: () async => operations.add('activate-parent'),
         ),
         throwsStateError,
       );

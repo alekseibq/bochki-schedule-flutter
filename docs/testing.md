@@ -61,7 +61,8 @@ Run this check on both Windows and macOS:
 
 7. Open «Статистика процедур» and then «Настроить Итого». Toggle a procedure, close the settings window, and verify that the total refreshes. Reopen the settings window, confirm the flag and resized column widths persist, then close the main window with both children open.
 
-8. Open «Статистика по сопровождениям», change both inclusion flags, open the DOCX, and verify that the window closes. Reopen it and verify that the flags and column widths persist; exercise close and reopen and close the main window with this child open.
+8. Open «Статистика по сопровождениям», change both inclusion flags, open the DOCX, and verify that the window closes without explicitly bringing the parent over the document. Close the document, reopen the settings and repeat; verify the child is reused and its flags and widths persist. Exercise a failed DOCX open and verify the settings stay open. Close the main window with this child open.
+9. Open «Статистика процедур» → «Настроить Итого», press «Ок», and verify the child hides, its parent is unblocked, and reopening reuses the child.
 
 ## Linux Integration Prerequisites
 
