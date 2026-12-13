@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.20.0
+
+Release date: 2026-12-13
+
+### Highlights
+
+- Added configurable procedure totals and participation and accompaniment
+  statistics for DOCX reports.
+- Improved participant filtering and free-time intervals in the schedule.
+- Refined report settings, document export errors, and desktop window lifecycle.
+
+### Details
+
+- `feat: improve schedule filters and procedure statistics (#271)`
+- `feat: configure accompaniment statistics report (#274)`
+- `fix: improve statistics settings and report errors (#278)`
+- `fix(desktop): close report windows through lifecycle (#281)`
+
 ## v0.19.0
 
 Release date: 2026-11-03
