@@ -119,6 +119,42 @@ void main() {
     );
   });
 
+  test('only shows free intervals long enough for the resource', () {
+    final kind = ProcedureKind(
+      id: 'kind',
+      patternId: ProcedureKindPatterns.single.patternId,
+      name: 'Процедура',
+      capacity: 1,
+      participantBusyTime: 60,
+      resourceBusyTime: 60,
+    );
+    final sessions = [
+      ProcedureSessionRaw(
+          id: 'a',
+          dayId: 'day',
+          participantId: 'p',
+          startTime: '08:30',
+          procedureKindId: kind.id),
+      ProcedureSessionRaw(
+          id: 'b',
+          dayId: 'day',
+          participantId: 'p',
+          startTime: '10:30',
+          procedureKindId: kind.id),
+    ];
+    final result = const ProcedureSessionTooltipBuilder().procedureAvailability(
+      dayId: 'day',
+      procedureKindId: kind.id,
+      editingSessionId: '',
+      savedSessions: sessions,
+      workdays: [],
+      procedureKinds: [kind],
+      programSettings: ProgramSettings.defaults,
+    );
+    expect(
+        result.lines.map((line) => line.text), ['09:30-10:30', '11:30-20:00']);
+  });
+
   test('builds main table person schedule tooltip with current grouped entry',
       () {
     final day = Workday(
