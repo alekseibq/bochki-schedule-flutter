@@ -32,7 +32,7 @@ void main() {
             startTime: '09:00',
             finishTime: '10:30',
             procedureName: 'Бочка',
-            assistantName: '',
+            assistantName: 'Сопровождающий',
           ),
         ],
         textAfter: 'После таблицы',
@@ -52,6 +52,10 @@ void main() {
         .content as List<int>;
     final documentXmlString = utf8.decode(documentXml);
     expect(documentXmlString, contains('Дата расписания 17.07.2026'));
+    final header = documentXmlString.split('<w:tr>')[1].split('</w:tr>')[0];
+    expect(header, contains('Тренер'));
+    expect(header, isNot(contains('Сопровождающий')));
+    expect(documentXmlString, contains('Сопровождающий'));
     expect(documentXmlString, contains('Участник'));
     expect(documentXmlString, contains('Иванов Иван'));
     expect(documentXmlString, contains('09:00 - 10:30'));
