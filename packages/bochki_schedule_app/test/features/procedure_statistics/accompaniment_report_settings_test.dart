@@ -4,6 +4,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('explains that a previously opened report may block export',
+      (tester) async {
+    var closed = false;
+    final model =
+        AccompanimentReportViewModel(CallbackAccompanimentReportOperations(
+      onLoad: () async => (kinds: <ProcedureKind>[], widths: <double>[]),
+      onSetFlag: (_, __, ___) async {},
+      onSetWidths: (_) async {},
+      onOpen: () async => throw Exception('write failed'),
+    ));
+    await model.load();
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: AccompanimentReportContent(
+      viewModel: model,
+      onClose: () => closed = true,
+    ))));
+    await tester.tap(find.text('Открыть docx'));
+    await tester.pump();
+    expect(find.textContaining('ранее созданный файл'), findsOneWidget);
+    expect(
+        find.textContaining('Закройте его и попробуйте снова'), findsOneWidget);
+    expect(closed, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
+  });
+
   testWidgets('saves each flag and closes only after document opens',
       (tester) async {
     final calls = <String>[];

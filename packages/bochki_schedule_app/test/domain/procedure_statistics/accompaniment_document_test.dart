@@ -1,3 +1,10 @@
+import 'dart:io';
+import 'package:archive/archive.dart';
+import 'package:bochki_schedule_infra/bochki_schedule_infra.dart';
+import 'package:bochki_schedule_app/src/data/procedure_statistics/docx_procedure_statistics_exporter.dart';
+import 'package:bochki_schedule_app/src/domain/procedure_statistics/save_procedure_statistics_file_use_case.dart';
+import 'package:bochki_schedule_app/src/domain/procedure_statistics/open_procedure_statistics_file_use_case.dart';
+import 'package:bochki_schedule_app/src/domain/print_schedule/document_opener.dart';
 import 'package:bochki_schedule_app/src/domain/assistants/list_assistants_use_case.dart';
 import 'package:bochki_schedule_app/src/domain/humans/list_humans_use_case.dart';
 import 'package:bochki_schedule_app/src/domain/procedure_kinds/list_procedure_kinds_use_case.dart';
@@ -77,7 +84,49 @@ class Sessions implements ProcedureSessionsRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
+class RecordingOpener implements DocumentOpener {
+  File? opened;
+  @override
+  Future<void> open(File file) async {
+    opened = file;
+  }
+}
+
 void main() {
+  test('builds and writes a DOCX before opening it', () async {
+    final directory =
+        await Directory.systemTemp.createTemp('accompaniment report ');
+    addTearDown(() => directory.delete(recursive: true));
+    final people = ListHumansUseCase(fixtures.HumansFake());
+    final kinds = ListProcedureKindsUseCase(Kinds());
+    final days = ListWorkdaysUseCase(Days());
+    final rich = ListRichProcedureSessionsUseCase(
+        listProcedureSessionsUseCase: ListProcedureSessionsUseCase(Sessions()),
+        listWorkdaysUseCase: days,
+        listHumansUseCase: people,
+        listProcedureKindsUseCase: kinds,
+        listAssistantsUseCase:
+            ListAssistantsUseCase(fixtures.AssistantsFake()));
+    final builder = BuildProcedureStatisticsDocumentUseCase(
+        listWorkdaysUseCase: days,
+        listHumansUseCase: people,
+        listRichProcedureSessionsUseCase: rich);
+    final opener = RecordingOpener();
+    final useCase = OpenProcedureStatisticsFileUseCase(
+        saveUseCase: SaveProcedureStatisticsFileUseCase(
+            buildUseCase: builder,
+            exporter: DocxProcedureStatisticsExporter(
+                safeFileWriter: const AtomicFileWriter()),
+            appDataDirectory: directory),
+        documentOpener: opener);
+    final file = await useCase.execute();
+    expect(opener.opened?.path, file.path);
+    expect(await file.exists(), isTrue);
+    final archive = ZipDecoder().decodeBytes(await file.readAsBytes());
+    expect(archive.files.map((entry) => entry.name),
+        contains('word/document.xml'));
+  });
+
   test('filters participation and groups leader assignments by occurrence',
       () async {
     final people = ListHumansUseCase(fixtures.HumansFake());

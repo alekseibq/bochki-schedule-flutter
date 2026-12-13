@@ -97,7 +97,8 @@ class AccompanimentReportViewModel extends ChangeNotifier {
       error = null;
       return true;
     } catch (_) {
-      error = 'Не удалось открыть отчёт.';
+      error = 'Не удалось открыть отчёт. Возможно, ранее созданный файл '
+          'открыт в другой программе. Закройте его и попробуйте снова.';
       return false;
     } finally {
       busy = false;
