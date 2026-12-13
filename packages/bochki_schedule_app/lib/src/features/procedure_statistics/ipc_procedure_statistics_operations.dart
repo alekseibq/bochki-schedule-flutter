@@ -47,6 +47,7 @@ final class IpcProcedureStatisticsOperations
                 capacity: m['capacity'] as int?,
                 useCapacityRestriction:
                     m['useCapacityRestriction'] as bool? ?? true,
+                countInTotal: m['countInTotal'] as bool? ?? true,
                 participantBusyTime: m['participantBusyTime'] as int,
                 assistantBusyTime: m['assistantBusyTime'] as int?,
                 resourceBusyTime: m['resourceBusyTime'] as int?))

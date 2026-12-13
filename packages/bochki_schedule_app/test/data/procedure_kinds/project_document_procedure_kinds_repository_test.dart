@@ -59,6 +59,7 @@ void main() {
         'deleted': true,
         'useCapacityRestriction': true,
         'useForPairCount': true,
+        'countInTotal': true,
       },
       <String, Object?>{
         'id': 1,
@@ -71,6 +72,7 @@ void main() {
         'deleted': false,
         'useCapacityRestriction': true,
         'useForPairCount': true,
+        'countInTotal': true,
       },
     ]);
     expect(changeNotifications, 0);
@@ -124,6 +126,15 @@ void main() {
     final exportedDocument =
         repository.applyToDocument(const ProjectDocument(nextId: 3));
 
+    await repository
+        .update(procedureKinds.single.copyWith(countInTotal: false));
+    expect((await repository.list()).single.countInTotal, isFalse);
+    expect(
+        repository
+            .applyToDocument(ProjectDocument.initial())
+            .procedureKinds
+            .first['countInTotal'],
+        isFalse);
     expect(createdProcedureKind.assistantBusyTime, isNull);
     expect(createdProcedureKind.resourceBusyTime, isNull);
     expect(
@@ -141,6 +152,7 @@ void main() {
         'deleted': false,
         'useCapacityRestriction': true,
         'useForPairCount': true,
+        'countInTotal': true,
       },
       <String, Object?>{
         'id': 1,
@@ -153,9 +165,10 @@ void main() {
         'deleted': true,
         'useCapacityRestriction': true,
         'useForPairCount': true,
+        'countInTotal': true,
       },
     ]);
-    expect(changeNotifications, 4);
+    expect(changeNotifications, 5);
   });
 
   test('normalizes short names for legacy active and deleted entries',
@@ -228,7 +241,15 @@ void main() {
     final procedureKind = (await repository.list()).single;
 
     expect(procedureKind.assistantBusyTime, 40);
+    expect(procedureKind.countInTotal, isTrue);
+    expect(await repository.normalizeLegacyProcedureKinds(), isTrue);
+    expect(changeNotifications, 1);
     expect(await repository.normalizeLegacyProcedureKinds(), isFalse);
-    expect(changeNotifications, 0);
+    expect(
+        repository
+            .applyToDocument(ProjectDocument.initial())
+            .procedureKinds
+            .single['countInTotal'],
+        isTrue);
   });
 }
