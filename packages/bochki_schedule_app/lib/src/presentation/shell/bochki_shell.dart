@@ -1325,7 +1325,7 @@ class _ProcedureSessionFilters extends StatelessWidget {
     ];
     final participantOptions = [
       'Все',
-      for (final participant in viewModel.participants) participant.name,
+      for (final participant in viewModel.humans) participant.name,
     ];
 
     return SingleChildScrollView(
@@ -1401,7 +1401,7 @@ class _ProcedureSessionFilters extends StatelessWidget {
                         value: null,
                         child: Text('Все'),
                       ),
-                      for (final participant in viewModel.participants)
+                      for (final participant in viewModel.humans)
                         DropdownMenuItem<String?>(
                           value: participant.id,
                           child: Text(participant.name),
