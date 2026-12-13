@@ -41,6 +41,7 @@ import '../features/participants/participants_content.dart';
 import '../features/participants/participants_dialog.dart';
 import '../features/participants/participants_view_model.dart';
 import '../features/procedure_statistics/procedure_statistics_dialog.dart';
+import '../features/procedure_statistics/accompaniment_report_settings.dart';
 import '../features/procedure_statistics/statistics_total_settings.dart';
 import '../features/procedure_statistics/ipc_procedure_statistics_operations.dart';
 import '../features/procedure_statistics/procedure_statistics_view_model.dart';
@@ -59,6 +60,7 @@ enum DesktopWindowKind {
   main,
   procedureStatistics,
   statisticsTotalSettings,
+  accompanimentReportSettings,
   procedureSession,
   freeTime,
   quickReassignments,
@@ -1424,6 +1426,38 @@ final class DesktopWindowCoordinator {
         await _open(DesktopWindowKind.statisticsTotalSettings,
             parentWindowId: args['parentWindowId'] as String?);
         return null;
+      case 'accompanimentReportSnapshot':
+        return {
+          'kinds': (await _services.listProcedureKindsUseCase.execute())
+              .map(_kindMap)
+              .toList(),
+          'widths': _services
+              .uiSettingsRepository.settings.accompanimentReportColumnWidths
+        };
+      case 'accompanimentReportSetFlag':
+        final args = Map<String, dynamic>.from(call.arguments as Map);
+        final kinds = await _services.listProcedureKindsUseCase.execute();
+        final kind = kinds.firstWhere((kind) => kind.id == args['id']);
+        final client = args['client'] as bool;
+        final value = args['value'] as bool;
+        await _services.updateProcedureKindUseCase.execute(kind.copyWith(
+            includeClientInAccompanimentStatistics: client ? value : null,
+            includeCompanionInAccompanimentStatistics: client ? null : value));
+        return null;
+      case 'accompanimentReportSetWidths':
+        final widths = (call.arguments as List)
+            .cast<num>()
+            .map((v) => v.toDouble())
+            .toList();
+        await _services.uiSettingsRepository.update(_services
+            .uiSettingsRepository.settings
+            .copyWith(accompanimentReportColumnWidths: widths));
+        return null;
+      case 'accompanimentReportOpen':
+        final useCase = _services.openProcedureStatisticsFileUseCase;
+        if (useCase == null) throw StateError('Report unavailable');
+        await useCase.execute();
+        return null;
       case 'statisticsTotalSnapshot':
         return {
           'kinds': (await _services.listProcedureKindsUseCase.execute())
@@ -1885,6 +1919,8 @@ Future<void> configureChildWindow(DesktopWindowKind kind) async {
   final title = switch (kind) {
     DesktopWindowKind.procedureStatistics => 'Статистика процедур',
     DesktopWindowKind.statisticsTotalSettings => 'Настроить Итого',
+    DesktopWindowKind.accompanimentReportSettings =>
+      'Статистика по сопровождениям',
     DesktopWindowKind.freeTime => 'Свободное время',
     DesktopWindowKind.quickReassignments => 'Быстрые перестановки',
     DesktopWindowKind.procedureSession => 'Назначенная процедура',
@@ -2142,6 +2178,72 @@ class _ProcedureStatisticsWindowState extends State<ProcedureStatisticsWindow> {
               )),
         ),
       );
+}
+
+class AccompanimentReportSettingsWindow extends StatefulWidget {
+  const AccompanimentReportSettingsWindow({super.key});
+  @override
+  State<AccompanimentReportSettingsWindow> createState() =>
+      _AccompanimentReportSettingsWindowState();
+}
+
+class _AccompanimentReportSettingsWindowState
+    extends State<AccompanimentReportSettingsWindow> {
+  late final AccompanimentReportViewModel model;
+  DesktopWindowFeatureHandlerRegistration? registration;
+  @override
+  void initState() {
+    super.initState();
+    model = AccompanimentReportViewModel(CallbackAccompanimentReportOperations(
+      onLoad: () async {
+        final data = Map<String, dynamic>.from(await _mainChannel
+            .invokeMethod('accompanimentReportSnapshot') as Map);
+        return (
+          kinds: (data['kinds'] as List)
+              .map((v) => _kindFromMap(Map<String, dynamic>.from(v as Map)))
+              .toList(),
+          widths: (data['widths'] as List)
+              .cast<num>()
+              .map((v) => v.toDouble())
+              .toList()
+        );
+      },
+      onSetFlag: (id, client, value) async {
+        await _mainChannel.invokeMethod<void>('accompanimentReportSetFlag',
+            {'id': id, 'client': client, 'value': value});
+      },
+      onSetWidths: (widths) async {
+        await _mainChannel.invokeMethod<void>(
+            'accompanimentReportSetWidths', widths);
+      },
+      onOpen: () async {
+        await _mainChannel.invokeMethod<void>('accompanimentReportOpen');
+      },
+    ));
+    registration = registerCurrentDesktopWindowFeatureHandler((call) async {
+      if (call.method == 'window_reopen') {
+        await model.load();
+        return null;
+      }
+      throw MissingPluginException('Unknown accompaniment report method');
+    });
+    unawaited(model.load());
+  }
+
+  @override
+  void dispose() {
+    registration?.dispose();
+    model.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+          body: AccompanimentReportContent(
+              viewModel: model,
+              onClose: () => unawaited(hideCurrentDesktopWindow()))));
 }
 
 class StatisticsTotalSettingsWindow extends StatefulWidget {
@@ -2529,6 +2631,10 @@ Map<String, dynamic> _kindMap(ProcedureKind k) => {
       'shortName': k.shortName,
       'capacity': k.capacity,
       'useCapacityRestriction': k.useCapacityRestriction,
+      'includeClientInAccompanimentStatistics':
+          k.includeClientInAccompanimentStatistics,
+      'includeCompanionInAccompanimentStatistics':
+          k.includeCompanionInAccompanimentStatistics,
       'countInTotal': k.countInTotal,
       'participantBusyTime': k.participantBusyTime,
       'assistantBusyTime': k.assistantBusyTime,
@@ -2541,6 +2647,10 @@ ProcedureKind _kindFromMap(Map<String, dynamic> m) => ProcedureKind(
     shortName: m['shortName'] as String,
     capacity: m['capacity'] as int?,
     useCapacityRestriction: m['useCapacityRestriction'] as bool? ?? true,
+    includeClientInAccompanimentStatistics:
+        m['includeClientInAccompanimentStatistics'] as bool? ?? true,
+    includeCompanionInAccompanimentStatistics:
+        m['includeCompanionInAccompanimentStatistics'] as bool? ?? true,
     countInTotal: m['countInTotal'] as bool? ?? true,
     participantBusyTime: m['participantBusyTime'] as int,
     assistantBusyTime: m['assistantBusyTime'] as int?,

@@ -15,6 +15,7 @@ final class UiSettings {
     this.workdaysColumnWidths = const [],
     this.statisticsHideEmpty = true,
     this.statisticsTotalColumnWidths = const [],
+    this.accompanimentReportColumnWidths = const [],
   });
 
   final double uiScale;
@@ -26,6 +27,7 @@ final class UiSettings {
   final List<double> workdaysColumnWidths;
   final bool statisticsHideEmpty;
   final List<double> statisticsTotalColumnWidths;
+  final List<double> accompanimentReportColumnWidths;
 
   UiSettings copyWith({
     double? uiScale,
@@ -37,6 +39,7 @@ final class UiSettings {
     List<double>? workdaysColumnWidths,
     bool? statisticsHideEmpty,
     List<double>? statisticsTotalColumnWidths,
+    List<double>? accompanimentReportColumnWidths,
   }) =>
       UiSettings(
         uiScale: uiScale ?? this.uiScale,
@@ -53,6 +56,8 @@ final class UiSettings {
         statisticsHideEmpty: statisticsHideEmpty ?? this.statisticsHideEmpty,
         statisticsTotalColumnWidths:
             statisticsTotalColumnWidths ?? this.statisticsTotalColumnWidths,
+        accompanimentReportColumnWidths: accompanimentReportColumnWidths ??
+            this.accompanimentReportColumnWidths,
       );
 
   Map<String, Object?> toJson() => {
@@ -66,6 +71,7 @@ final class UiSettings {
         'workdaysColumnWidths': workdaysColumnWidths,
         'statisticsHideEmpty': statisticsHideEmpty,
         'statisticsTotalColumnWidths': statisticsTotalColumnWidths,
+        'accompanimentReportColumnWidths': accompanimentReportColumnWidths,
       };
 
   factory UiSettings.fromJson(Object? value) {
@@ -113,6 +119,11 @@ final class UiSettings {
       procedureKindsColumnWidths: procedureKindsWidths,
       quickReassignmentsColumnWidths: quickReassignmentsWidths,
       workdaysColumnWidths: workdaysWidths,
+      accompanimentReportColumnWidths:
+          (value['accompanimentReportColumnWidths'] as List? ?? const [])
+              .whereType<num>()
+              .map((v) => v.toDouble())
+              .toList(),
       statisticsHideEmpty: value['statisticsHideEmpty'] as bool? ?? true,
       statisticsTotalColumnWidths:
           (value['statisticsTotalColumnWidths'] as List? ?? const [])
