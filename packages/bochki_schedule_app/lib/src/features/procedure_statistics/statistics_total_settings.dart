@@ -90,8 +90,10 @@ class StatisticsTotalViewModel extends ChangeNotifier {
 }
 
 class StatisticsTotalContent extends StatelessWidget {
-  const StatisticsTotalContent({required this.viewModel, super.key});
+  const StatisticsTotalContent(
+      {required this.viewModel, required this.onClose, super.key});
   final StatisticsTotalViewModel viewModel;
+  final VoidCallback onClose;
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
       animation: viewModel,
@@ -99,6 +101,19 @@ class StatisticsTotalContent extends StatelessWidget {
         final groups = viewModel.groups;
         final widths = viewModel.widths;
         return Column(children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: FilledButton(
+                key: const Key('statistics_total_ok'),
+                onPressed: viewModel.saving ? null : onClose,
+                child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    child: Text('Ок')),
+              ),
+            ),
+          ),
           if (viewModel.error != null)
             Text(viewModel.error!, style: const TextStyle(color: Colors.red)),
           Expanded(
