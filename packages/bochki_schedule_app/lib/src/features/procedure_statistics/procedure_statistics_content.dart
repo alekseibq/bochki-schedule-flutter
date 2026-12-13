@@ -112,7 +112,7 @@ class _ProcedureStatisticsContentState
                       child: Text('Участие')),
                   DropdownMenuItem(
                       value: ProcedureStatisticsMode.assisting,
-                      child: Text('Ассистирование')),
+                      child: Text('Сопровождение')),
                 ],
                 onChanged: (value) {
                   if (value != null) widget.onModeChanged(value);
