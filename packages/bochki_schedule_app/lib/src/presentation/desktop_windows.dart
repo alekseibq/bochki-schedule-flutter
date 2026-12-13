@@ -2304,7 +2304,10 @@ class _StatisticsTotalSettingsWindowState
   @override
   Widget build(BuildContext context) => MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: Scaffold(body: StatisticsTotalContent(viewModel: _viewModel)));
+      home: Scaffold(
+          body: StatisticsTotalContent(
+              viewModel: _viewModel,
+              onClose: () => unawaited(hideCurrentDesktopWindow()))));
 }
 
 class FreeTimeWindow extends StatefulWidget {

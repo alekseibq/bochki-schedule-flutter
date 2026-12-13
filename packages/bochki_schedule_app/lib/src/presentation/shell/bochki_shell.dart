@@ -632,7 +632,9 @@ class _BochkiShellState extends State<BochkiShell> {
               child: SizedBox(
                   width: 520,
                   height: 520,
-                  child: StatisticsTotalContent(viewModel: viewModel))));
+                  child: StatisticsTotalContent(
+                      viewModel: viewModel,
+                      onClose: () => Navigator.of(context).pop()))));
     } finally {
       viewModel.dispose();
     }

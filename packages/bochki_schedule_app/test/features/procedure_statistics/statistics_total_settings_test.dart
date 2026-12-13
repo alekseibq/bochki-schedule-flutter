@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bochki_schedule_app/src/domain/procedure_kinds/procedure_kind.dart';
 import 'package:bochki_schedule_app/src/domain/procedure_statistics/procedure_statistics_table.dart';
 import 'package:bochki_schedule_app/src/domain/humans/human.dart';
@@ -24,6 +26,36 @@ void main() {
     expect(table.total(person), 2);
   });
 
+  testWidgets('OK waits for an in-flight checkbox save', (tester) async {
+    final pending = Completer<void>();
+    final model = StatisticsTotalViewModel(CallbackStatisticsTotalOperations(
+      onLoad: () async =>
+          (kinds: [kind('1', 'single', 'Бочка')], widths: <double>[]),
+      onSetIncluded: (_, __) => pending.future,
+      onSetWidths: (_) async {},
+    ));
+    await model.load();
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: StatisticsTotalContent(viewModel: model, onClose: () {}))));
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('statistics_total_ok')))
+            .onPressed,
+        isNull);
+    pending.complete();
+    await tester.pump();
+    expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('statistics_total_ok')))
+            .onPressed,
+        isNotNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
+  });
+
   testWidgets('groups procedures and saves an inclusion change',
       (tester) async {
     final kinds = [
@@ -37,8 +69,11 @@ void main() {
       onSetWidths: (_) async {},
     ));
     await model.load();
+    var closed = false;
     await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: StatisticsTotalContent(viewModel: model))));
+        home: Scaffold(
+            body: StatisticsTotalContent(
+                viewModel: model, onClose: () => closed = true))));
     expect(tester.getTopLeft(find.text('С сопровождением')).dy,
         lessThan(tester.getTopLeft(find.text('Одиночная')).dy));
     expect(find.byType(Divider), findsNWidgets(2));
@@ -47,6 +82,8 @@ void main() {
     expect(changes, ['2/false']);
     expect(model.kinds.singleWhere((entry) => entry.id == '2').countInTotal,
         isFalse);
+    await tester.tap(find.byKey(const Key('statistics_total_ok')));
+    expect(closed, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
     model.dispose();
   });

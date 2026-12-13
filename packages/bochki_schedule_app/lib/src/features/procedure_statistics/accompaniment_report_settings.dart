@@ -33,7 +33,8 @@ class AccompanimentReportViewModel extends ChangeNotifier {
       kinds = snapshot.kinds;
       if (snapshot.widths.length == 3 &&
           snapshot.widths.every((w) => w.isFinite && w >= 100))
-        widths = snapshot.widths;
+        widths = List<double>.of(snapshot.widths)
+          ..[0] = snapshot.widths[0].clamp(120, double.infinity);
       kinds.sort((a, b) {
         int rank(ProcedureKind k) => k.isCurated
             ? 0
@@ -76,9 +77,30 @@ class AccompanimentReportViewModel extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> resize(int index, double delta) async {
+  Future<void> resize(int index, double delta, double viewportWidth) async {
+    const minimumNameWidth = 120.0;
+    const minimumFlagWidth = 100.0;
     final next = List<double>.of(widths);
-    next[index] = (next[index] + delta).clamp(100, 1000);
+    if (index == 0) {
+      final total = widths.fold<double>(0, (a, b) => a + b);
+      final extra = (viewportWidth - total).clamp(0.0, double.infinity);
+      final currentName = widths[0] + extra;
+      final applied = delta.clamp(
+          minimumNameWidth - currentName, widths[1] - minimumFlagWidth);
+      if (applied == 0) return;
+      next[1] -= applied;
+      next[0] = extra > 0
+          ? (currentName + applied).clamp(minimumNameWidth, widths[0])
+          : widths[0] + applied;
+    } else if (index == 1) {
+      final applied = delta.clamp(
+          minimumFlagWidth - widths[1], widths[2] - minimumFlagWidth);
+      if (applied == 0) return;
+      next[1] += applied;
+      next[2] -= applied;
+    } else {
+      return;
+    }
     widths = next;
     _notify();
     try {
@@ -97,7 +119,8 @@ class AccompanimentReportViewModel extends ChangeNotifier {
       error = null;
       return true;
     } catch (_) {
-      error = 'Не удалось открыть отчёт.';
+      error = 'Не удалось открыть отчёт. Возможно, ранее созданный файл '
+          'открыт в другой программе. Закройте его и попробуйте снова.';
       return false;
     } finally {
       busy = false;
@@ -165,23 +188,29 @@ class AccompanimentReportContent extends StatelessWidget {
                                                   style: const TextStyle(
                                                       fontWeight:
                                                           FontWeight.bold)))),
-                                      Align(
-                                          alignment: Alignment.centerRight,
-                                          child: MouseRegion(
-                                              cursor: SystemMouseCursors
-                                                  .resizeColumn,
-                                              child: GestureDetector(
-                                                  behavior:
-                                                      HitTestBehavior.opaque,
-                                                  onHorizontalDragUpdate:
-                                                      (event) => unawaited(
-                                                          viewModel.resize(i,
-                                                              event.delta.dx)),
-                                                  child: const SizedBox(
-                                                      width: 8,
-                                                      height: double.infinity,
-                                                      child: VerticalDivider(
-                                                          width: 1)))))
+                                      if (i < 2)
+                                        Align(
+                                            alignment: Alignment.centerRight,
+                                            child: MouseRegion(
+                                                cursor: SystemMouseCursors
+                                                    .resizeColumn,
+                                                child: GestureDetector(
+                                                    key: Key(
+                                                        'accompaniment_column_resizer_$i'),
+                                                    behavior:
+                                                        HitTestBehavior.opaque,
+                                                    onHorizontalDragUpdate:
+                                                        (event) => unawaited(
+                                                            viewModel.resize(
+                                                                i,
+                                                                event.delta.dx,
+                                                                constraints
+                                                                    .maxWidth)),
+                                                    child: const SizedBox(
+                                                        width: 8,
+                                                        height: double.infinity,
+                                                        child: VerticalDivider(
+                                                            width: 1)))))
                                     ]))
                             ])),
                         Expanded(
