@@ -43,6 +43,7 @@ void main() {
     final ops = ConflictOperations();
     final vm = DayPermutationsViewModel([Human(id: '1', name: 'Анна')],
         operations: ops, dayId: '10');
+    final key = GlobalKey<DayPermutationsContentState>();
     var closed = false;
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
@@ -50,6 +51,7 @@ void main() {
                 width: 650,
                 height: 500,
                 child: DayPermutationsContent(
+                    key: key,
                     viewModel: vm,
                     dayName: 'День',
                     widths: const [],
@@ -60,6 +62,7 @@ void main() {
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
     expect(find.text('Обнаружены новые конфликты'), findsOneWidget);
+    expect(await key.currentState!.requestClose(), isFalse);
     await tester.tap(find.text('Сохранить с конфликтами'));
     await tester.pumpAndSettle();
     expect(find.text('Повторить запись'), findsOneWidget);

@@ -24,6 +24,7 @@ class DayPermutationsContentState extends State<DayPermutationsContent>
     with SingleTickerProviderStateMixin {
   bool trainer = false;
   bool _confirmedClose = false;
+  bool _dialogOpen = false;
   String? editing;
   late List<double> widths;
   late final TabController _tabs;
@@ -48,24 +49,29 @@ class DayPermutationsContentState extends State<DayPermutationsContent>
       _confirmedClose = false;
       return true;
     }
-    if (widget.viewModel.saving) return false;
+    if (widget.viewModel.saving || _dialogOpen) return false;
     if (!widget.viewModel.awaitingFlush) return true;
-    return await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-                  title: const Text('Изменения не записаны'),
-                  content: const Text(
-                      'Изменения остаются в памяти приложения, но ещё не записаны в файл проекта. Закрыть окно?'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Вернуться')),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Закрыть'))
-                  ],
-                )) ??
-        false;
+    _dialogOpen = true;
+    try {
+      return await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                    title: const Text('Изменения не записаны'),
+                    content: const Text(
+                        'Изменения остаются в памяти приложения, но ещё не записаны в файл проекта. Закрыть окно?'),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Вернуться')),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Закрыть'))
+                    ],
+                  )) ??
+          false;
+    } finally {
+      _dialogOpen = false;
+    }
   }
 
   Future<void> _close() async {
@@ -81,31 +87,37 @@ class DayPermutationsContentState extends State<DayPermutationsContent>
       final conflicts = await vm.preview();
       if (!mounted || conflicts == null) return;
       if (conflicts.isNotEmpty) {
-        final confirmed = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-                  title: const Text('Обнаружены новые конфликты'),
-                  content: SizedBox(
-                      width: 560,
-                      child: SingleChildScrollView(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                            for (final conflict in conflicts)
-                              Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Text(conflict))
-                          ]))),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Вернуться к перестановкам')),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Сохранить с конфликтами'))
-                  ],
-                ));
+        _dialogOpen = true;
+        bool? confirmed;
+        try {
+          confirmed = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                    title: const Text('Обнаружены новые конфликты'),
+                    content: SizedBox(
+                        width: 560,
+                        child: SingleChildScrollView(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                              for (final conflict in conflicts)
+                                Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text(conflict))
+                            ]))),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Вернуться к перестановкам')),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Сохранить с конфликтами'))
+                    ],
+                  ));
+        } finally {
+          _dialogOpen = false;
+        }
         if (confirmed != true || !mounted) return;
       }
     }
