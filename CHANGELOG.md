@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.21.0
+
+Release date: 2026-12-15
+
+### Highlights
+
+- Added day-wide permutations of participants and trainers, with immediate
+  swaps, cyclic shifts and a preview of newly introduced schedule conflicts.
+- Save both permutations together and retry project-file writes safely after
+  an error. Reusable desktop windows retain their standard lifecycle.
+
+### Details
+
+- `feat: add day schedule permutations (#284)`
+
 ## v0.20.0
 
 Release date: 2026-12-13
