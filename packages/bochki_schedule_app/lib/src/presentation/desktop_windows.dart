@@ -45,6 +45,8 @@ import '../features/procedure_statistics/accompaniment_report_settings.dart';
 import '../features/procedure_statistics/statistics_total_settings.dart';
 import '../features/procedure_statistics/ipc_procedure_statistics_operations.dart';
 import '../features/procedure_statistics/procedure_statistics_view_model.dart';
+import '../features/day_permutations/day_permutations_host.dart';
+import '../features/day_permutations/day_permutations_operations.dart';
 import '../features/quick_reassignments/quick_reassignments_dialog.dart';
 import '../features/quick_reassignments/quick_reassignments_view_model.dart';
 import '../features/quick_reassignments/ipc_quick_reassignments_operations.dart';
@@ -64,6 +66,7 @@ enum DesktopWindowKind {
   procedureSession,
   freeTime,
   quickReassignments,
+  dayPermutations,
   participants,
   assistants,
   procedureKinds,
@@ -1085,6 +1088,8 @@ final class DesktopWindowCoordinator {
         _onBlockingStateChanged = onBlockingStateChanged;
 
   final AppServices _services;
+  late final DirectDayPermutationsOperations _dayPermutations =
+      DirectDayPermutationsOperations(_services);
   final DesktopWindowPlatform _platform;
   final BuildProcedureStatisticsTableUseCase _statistics;
   final BuildScheduleGapsUseCase _scheduleGaps;
@@ -1517,6 +1522,31 @@ final class DesktopWindowCoordinator {
           'workdays': _sessions.workdays.map(_workdayMap).toList(),
           'gaps': gaps.map(_gapMap).toList()
         };
+      case 'dayPermutationsLoad':
+        final snapshot = await _dayPermutations.load(call.arguments as String);
+        return {
+          'dayName': snapshot.dayName,
+          'humans': snapshot.humans.map(_humanMap).toList(),
+          'widths': snapshot.widths
+        };
+      case 'dayPermutationsPreview':
+        final args = Map<String, dynamic>.from(call.arguments as Map);
+        return _dayPermutations.preview(
+            args['dayId'] as String,
+            Map<String, String>.from(args['participants'] as Map),
+            Map<String, String>.from(args['trainers'] as Map));
+      case 'dayPermutationsApply':
+        await _dayPermutations.apply();
+        return null;
+      case 'dayPermutationsFlush':
+        await _dayPermutations.flush();
+        return null;
+      case 'dayPermutationsWidths':
+        await _dayPermutations.saveWidths((call.arguments as List)
+            .cast<num>()
+            .map((v) => v.toDouble())
+            .toList());
+        return null;
       case 'quickReassignmentsSnapshot':
         return {
           ..._sessionSnapshot(),
@@ -1678,7 +1708,9 @@ final class DesktopWindowCoordinator {
               ? DesktopChildWindowState.visible
               : DesktopChildWindowState.hidden,
         );
-        if (!visible && kind == DesktopWindowKind.quickReassignments) {
+        if (!visible &&
+            (kind == DesktopWindowKind.quickReassignments ||
+                kind == DesktopWindowKind.dayPermutations)) {
           unawaited(_onQuickReassignmentsClosed());
         }
         final context = _contextsByKind[kind];
@@ -1906,6 +1938,7 @@ Future<void> configureChildWindow(DesktopWindowKind kind) async {
       'Статистика по сопровождениям',
     DesktopWindowKind.freeTime => 'Свободное время',
     DesktopWindowKind.quickReassignments => 'Быстрые перестановки',
+    DesktopWindowKind.dayPermutations => 'Перестановки',
     DesktopWindowKind.procedureSession => 'Назначенная процедура',
     DesktopWindowKind.participants => 'Участники',
     DesktopWindowKind.assistants => 'Сопровождающие',
@@ -1927,26 +1960,30 @@ Future<void> configureChildWindow(DesktopWindowKind kind) async {
       kind == DesktopWindowKind.workdayEditor;
   final options = WindowOptions(
     title: title,
-    size: kind == DesktopWindowKind.quickReassignments
-        ? const Size(1000, 600)
-        : isStatistics || isFreeTime
-            ? const Size(1080, 514)
-            : isDirectory
-                ? const Size(920, 640)
+    size: kind == DesktopWindowKind.dayPermutations
+        ? scaled(const Size(680, 600))
+        : kind == DesktopWindowKind.quickReassignments
+            ? const Size(1000, 600)
+            : isStatistics || isFreeTime
+                ? const Size(1080, 514)
+                : isDirectory
+                    ? const Size(920, 640)
+                    : kind == DesktopWindowKind.procedureKindEditor
+                        ? scaled(const Size(820, 560))
+                        : isEditor
+                            ? const Size(650, 500)
+                            : const Size(900, 680),
+    minimumSize: kind == DesktopWindowKind.dayPermutations
+        ? scaled(const Size(620, 420))
+        : kind == DesktopWindowKind.quickReassignments
+            ? const Size(700, 500)
+            : isStatistics || isFreeTime
+                ? const Size(1080, 420)
                 : kind == DesktopWindowKind.procedureKindEditor
-                    ? scaled(const Size(820, 560))
+                    ? scaled(const Size(760, 480))
                     : isEditor
-                        ? const Size(650, 500)
-                        : const Size(900, 680),
-    minimumSize: kind == DesktopWindowKind.quickReassignments
-        ? const Size(700, 500)
-        : isStatistics || isFreeTime
-            ? const Size(1080, 420)
-            : kind == DesktopWindowKind.procedureKindEditor
-                ? scaled(const Size(760, 480))
-                : isEditor
-                    ? const Size(600, 420)
-                    : const Size(700, 500),
+                        ? const Size(600, 420)
+                        : const Size(700, 500),
     center: false,
   );
   final savedBounds = await _savedChildWindowBounds(kind);
@@ -3041,20 +3078,8 @@ class _DirectoryChildWindowState extends State<DirectoryChildWindow> {
             unawaited(_openEditor(DesktopWindowKind.workdayEditor.name)),
         onOpenEdit: (workday) => unawaited(
             _openEditor(DesktopWindowKind.workdayEditor.name, workday.id)),
-        onOpenReorder: (workday) => unawaited(showDialog<void>(
-          context: contentContext,
-          builder: (context) => AlertDialog(
-            key: const Key('workday_reorder_dialog'),
-            title: Text('Перестановки: ${workday.name}'),
-            content: const Text(
-                'Заглушка. Здесь позже будет управление перестановками строк расписания.'),
-            actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Закрыть'))
-            ],
-          ),
-        )),
+        onOpenReorder: (workday) => unawaited(
+            _openEditor(DesktopWindowKind.dayPermutations.name, workday.id)),
       );
 
   Widget _editor(BuildContext contentContext) {
@@ -3071,4 +3096,70 @@ class _DirectoryChildWindowState extends State<DirectoryChildWindow> {
       onCancel: () => unawaited(closeCurrentDesktopWindow()),
     );
   }
+}
+
+class DayPermutationsWindow extends StatefulWidget {
+  const DayPermutationsWindow({super.key});
+  @override
+  State<DayPermutationsWindow> createState() => _DayPermutationsWindowState();
+}
+
+class _DayPermutationsWindowState extends State<DayPermutationsWindow> {
+  final _host = GlobalKey<DayPermutationsHostState>();
+  late final _operations = IpcDayPermutationsOperations(
+      (method, arguments) => _mainChannel.invokeMethod(method, arguments));
+  DesktopWindowFeatureHandlerRegistration? _registration;
+  DesktopWindowCloseRequestHandlerRegistration? _closeRegistration;
+  String? _dayId;
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_initialize());
+  }
+
+  Future<void> _initialize() async {
+    final current = await WindowController.fromCurrentEngine();
+    final id = windowDescriptorFromArguments(current.arguments).entryId;
+    if (!mounted) return;
+    setState(() => _dayId = id);
+    _registration = registerCurrentDesktopWindowFeatureHandler((call) async {
+      if (call.method == 'window_reopen') {
+        final values = Map<String, dynamic>.from(call.arguments as Map);
+        final next = values['entryId'] as String?;
+        if (next != _dayId) {
+          setState(() => _dayId = next);
+        } else {
+          await _host.currentState?.reload();
+        }
+        return null;
+      }
+      throw MissingPluginException('Unknown day-permutations method');
+    });
+    _closeRegistration = registerCurrentDesktopWindowCloseRequestHandler(
+        () async => await _host.currentState?.requestClose() ?? true);
+  }
+
+  @override
+  void dispose() {
+    _registration?.dispose();
+    _closeRegistration?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true, tooltipTheme: AppTooltips.theme),
+      home: Scaffold(
+          body: Padding(
+              padding: const EdgeInsets.all(20),
+              child: _dayId == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : DayPermutationsHost(
+                      key: _host,
+                      dayId: _dayId!,
+                      operations: _operations,
+                      onDayNameLoaded: (name) => unawaited(
+                          windowManager.setTitle('Перестановки: $name')),
+                      onClose: () => unawaited(closeCurrentDesktopWindow())))));
 }

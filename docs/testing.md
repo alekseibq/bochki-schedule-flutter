@@ -64,6 +64,12 @@ Run this check on both Windows and macOS:
 8. Open «Статистика по сопровождениям», change both inclusion flags, open the DOCX, and verify that the window closes without explicitly bringing the parent over the document. Close the document, reopen the settings and repeat; verify the child is reused and its flags and widths persist. Exercise a failed DOCX open and verify the settings stay open. Close the main window with this child open.
 9. Open «Статистика процедур» → «Настроить Итого», press «Ок», and verify the child hides, its parent is unblocked, and reopening reuses the child.
 
+10. Open «Дни» → «Перестановки», change both tables, save and verify the main
+    schedule refreshes. Cancel a second draft, then reopen the same window for
+    another day and verify it shows fresh identity mappings and the new day.
+    Check column resizing, scrolling, parent blocking, system close and cascade
+    close while this nested window is open.
+
 ## Linux Integration Prerequisites
 
 For local Linux desktop integration runs, install:

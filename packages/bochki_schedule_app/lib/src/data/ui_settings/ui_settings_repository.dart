@@ -13,6 +13,7 @@ final class UiSettings {
     this.procedureKindsColumnWidths = const [],
     this.quickReassignmentsColumnWidths = const [],
     this.workdaysColumnWidths = const [],
+    this.dayPermutationsColumnWidths = const [],
     this.statisticsHideEmpty = true,
     this.statisticsTotalColumnWidths = const [],
     this.accompanimentReportColumnWidths = const [],
@@ -25,6 +26,7 @@ final class UiSettings {
   final List<double> procedureKindsColumnWidths;
   final List<double> quickReassignmentsColumnWidths;
   final List<double> workdaysColumnWidths;
+  final List<double> dayPermutationsColumnWidths;
   final bool statisticsHideEmpty;
   final List<double> statisticsTotalColumnWidths;
   final List<double> accompanimentReportColumnWidths;
@@ -37,6 +39,7 @@ final class UiSettings {
     List<double>? procedureKindsColumnWidths,
     List<double>? quickReassignmentsColumnWidths,
     List<double>? workdaysColumnWidths,
+    List<double>? dayPermutationsColumnWidths,
     bool? statisticsHideEmpty,
     List<double>? statisticsTotalColumnWidths,
     List<double>? accompanimentReportColumnWidths,
@@ -53,6 +56,8 @@ final class UiSettings {
         quickReassignmentsColumnWidths: quickReassignmentsColumnWidths ??
             this.quickReassignmentsColumnWidths,
         workdaysColumnWidths: workdaysColumnWidths ?? this.workdaysColumnWidths,
+        dayPermutationsColumnWidths:
+            dayPermutationsColumnWidths ?? this.dayPermutationsColumnWidths,
         statisticsHideEmpty: statisticsHideEmpty ?? this.statisticsHideEmpty,
         statisticsTotalColumnWidths:
             statisticsTotalColumnWidths ?? this.statisticsTotalColumnWidths,
@@ -69,6 +74,7 @@ final class UiSettings {
         'procedureKindsColumnWidths': procedureKindsColumnWidths,
         'quickReassignmentsColumnWidths': quickReassignmentsColumnWidths,
         'workdaysColumnWidths': workdaysColumnWidths,
+        'dayPermutationsColumnWidths': dayPermutationsColumnWidths,
         'statisticsHideEmpty': statisticsHideEmpty,
         'statisticsTotalColumnWidths': statisticsTotalColumnWidths,
         'accompanimentReportColumnWidths': accompanimentReportColumnWidths,
@@ -119,6 +125,11 @@ final class UiSettings {
       procedureKindsColumnWidths: procedureKindsWidths,
       quickReassignmentsColumnWidths: quickReassignmentsWidths,
       workdaysColumnWidths: workdaysWidths,
+      dayPermutationsColumnWidths:
+          (value['dayPermutationsColumnWidths'] as List? ?? const [])
+              .whereType<num>()
+              .map((v) => v.toDouble())
+              .toList(),
       accompanimentReportColumnWidths:
           (value['accompanimentReportColumnWidths'] as List? ?? const [])
               .whereType<num>()

@@ -9,8 +9,10 @@ import 'workdays_view_model.dart';
 
 /// Fallback host for the shared workdays content.
 class WorkdaysDialog extends StatefulWidget {
-  const WorkdaysDialog({required this.viewModel, super.key});
+  const WorkdaysDialog(
+      {required this.viewModel, this.onOpenReorder, super.key});
   final WorkdaysViewModel viewModel;
+  final Future<void> Function(Workday)? onOpenReorder;
 
   @override
   State<WorkdaysDialog> createState() => _WorkdaysDialogState();
@@ -57,22 +59,9 @@ class _WorkdaysDialogState extends State<WorkdaysDialog> {
     );
   }
 
-  Future<void> _openReorderDialog(Workday workday) => showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          key: const Key('workday_reorder_dialog'),
-          title: Text('Перестановки: ${workday.name}'),
-          content: const Text(
-            'Заглушка. Здесь позже будет управление перестановками строк расписания.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Закрыть'),
-            ),
-          ],
-        ),
-      );
+  Future<void> _openReorderDialog(Workday workday) async {
+    await widget.onOpenReorder?.call(workday);
+  }
 
   @override
   Widget build(BuildContext context) => AlertDialog(

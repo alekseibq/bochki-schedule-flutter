@@ -38,9 +38,11 @@ Future<void> main(List<String> args) async {
                         ? const FreeTimeWindow()
                         : kind == DesktopWindowKind.procedureSession
                             ? const ProcedureSessionWindow()
-                            : kind == DesktopWindowKind.quickReassignments
-                                ? const QuickReassignmentsWindow()
-                                : const DirectoryChildWindow(),
+                            : kind == DesktopWindowKind.dayPermutations
+                                ? const DayPermutationsWindow()
+                                : kind == DesktopWindowKind.quickReassignments
+                                    ? const QuickReassignmentsWindow()
+                                    : const DirectoryChildWindow(),
       ),
     );
     return;

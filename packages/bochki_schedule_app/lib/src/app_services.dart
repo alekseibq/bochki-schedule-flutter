@@ -15,6 +15,8 @@ import 'domain/procedure_sessions/list_rich_procedure_sessions_use_case.dart';
 import 'domain/procedure_sessions/list_procedure_sessions_with_conflicts_use_case.dart';
 import 'domain/procedure_sessions/update_procedure_session_use_case.dart';
 import 'domain/procedure_sessions/quick_reassignments_use_case.dart';
+import 'domain/procedure_sessions/day_permutations_use_case.dart';
+import 'domain/procedure_sessions/day_permutation_conflicts_use_case.dart';
 import 'domain/procedure_kinds/create_procedure_kind_use_case.dart';
 import 'domain/procedure_kinds/delete_procedure_kind_use_case.dart';
 import 'domain/procedure_kinds/list_procedure_kinds_use_case.dart';
@@ -78,6 +80,8 @@ final class AppServices {
     required this.deleteProcedureSessionUseCase,
     required this.clearProcedureSessionsUseCase,
     this.quickReassignmentsUseCase,
+    this.dayPermutationsUseCase,
+    this.dayPermutationConflictsUseCase,
     required this.flushPending,
     required this.shutdown,
     this.templateService,
@@ -122,6 +126,8 @@ final class AppServices {
   final DeleteProcedureSessionUseCase deleteProcedureSessionUseCase;
   final ClearProcedureSessionsUseCase clearProcedureSessionsUseCase;
   final QuickReassignmentsUseCase? quickReassignmentsUseCase;
+  final DayPermutationsUseCase? dayPermutationsUseCase;
+  final DayPermutationConflictsUseCase? dayPermutationConflictsUseCase;
   final Future<void> Function() flushPending;
   final Future<void> Function() shutdown;
   final TemplateService? templateService;

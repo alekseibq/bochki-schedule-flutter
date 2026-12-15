@@ -79,6 +79,14 @@ void main() {
     expect(restored.workdaysColumnWidths, isEmpty);
   });
 
+  test('round-trips day permutations widths and reads older settings', () {
+    const settings = UiSettings(dayPermutationsColumnWidths: [65, 230, 250]);
+    expect(UiSettings.fromJson(settings.toJson()).dayPermutationsColumnWidths,
+        settings.dayPermutationsColumnWidths);
+    expect(UiSettings.fromJson({'uiScale': 1.1}).dayPermutationsColumnWidths,
+        isEmpty);
+  });
+
   test('serializes debounced updates and flushes the latest snapshot',
       () async {
     final writer = _ControlledWriter();

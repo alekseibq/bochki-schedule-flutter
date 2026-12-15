@@ -36,6 +36,8 @@ import '../../features/assistants/assistants_dialog.dart';
 import '../../features/assistants/assistants_operations.dart';
 import '../../features/assistants/assistants_view_model.dart';
 import '../../features/workdays/workdays_dialog.dart';
+import '../../features/day_permutations/day_permutations_host.dart';
+import '../../features/day_permutations/day_permutations_operations.dart';
 import '../../features/workdays/workdays_view_model.dart';
 import '../../features/workdays/workdays_operations.dart';
 import '../desktop_windows.dart';
@@ -385,7 +387,33 @@ class _BochkiShellState extends State<BochkiShell> {
         context: context,
         barrierDismissible: false,
         builder: (context) {
-          return WorkdaysDialog(viewModel: viewModel);
+          return WorkdaysDialog(
+              viewModel: viewModel,
+              onOpenReorder: (workday) async {
+                final hostKey = GlobalKey<DayPermutationsHostState>();
+                final operations =
+                    DirectDayPermutationsOperations(widget.services);
+                await showDialog<void>(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) => WillPopScope(
+                        onWillPop: () async =>
+                            await hostKey.currentState?.requestClose() ?? true,
+                        child: Dialog(
+                            key: const Key('workday_reorder_dialog'),
+                            child: SizedBox(
+                                width: 680,
+                                height: 600,
+                                child: Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: DayPermutationsHost(
+                                        key: hostKey,
+                                        dayId: workday.id,
+                                        operations: operations,
+                                        onClose: () =>
+                                            Navigator.pop(context)))))));
+                await _procedureSessionsViewModel.load();
+              });
         },
       );
     } finally {
