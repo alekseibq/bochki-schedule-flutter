@@ -22,6 +22,7 @@ final class DayPermutationsViewModel extends ChangeNotifier {
   final String? dayId;
   bool saving = false;
   bool awaitingFlush = false;
+  bool _disposed = false;
   String? error;
   late final Map<String, String> participantMapping;
   late final Map<String, String> trainerMapping;
@@ -31,7 +32,7 @@ final class DayPermutationsViewModel extends ChangeNotifier {
   Future<List<String>?> preview() async {
     saving = true;
     error = null;
-    notifyListeners();
+    _notify();
     try {
       return await operations!
           .preview(dayId!, Map.of(participantMapping), Map.of(trainerMapping));
@@ -41,14 +42,14 @@ final class DayPermutationsViewModel extends ChangeNotifier {
       return null;
     } finally {
       saving = false;
-      notifyListeners();
+      _notify();
     }
   }
 
   Future<bool> save() async {
     saving = true;
     error = null;
-    notifyListeners();
+    _notify();
     try {
       if (!awaitingFlush) {
         await operations!.apply();
@@ -64,7 +65,7 @@ final class DayPermutationsViewModel extends ChangeNotifier {
       return false;
     } finally {
       saving = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -84,7 +85,7 @@ final class DayPermutationsViewModel extends ChangeNotifier {
     } else {
       selectedParticipantId = id;
     }
-    notifyListeners();
+    _notify();
   }
 
   void swap(
@@ -112,6 +113,16 @@ final class DayPermutationsViewModel extends ChangeNotifier {
       mapping[people[index].id] =
           values[(index + people.length - 1) % people.length];
     }
-    notifyListeners();
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

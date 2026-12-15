@@ -1,9 +1,21 @@
+import 'dart:async';
+
 import 'package:bochki_schedule_app/src/features/day_permutations/day_permutations_operations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bochki_schedule_app/src/domain/humans/human.dart';
 import 'package:bochki_schedule_app/src/features/day_permutations/day_permutations_view_model.dart';
 
 void main() {
+  test('completion after window disposal does not notify a disposed model',
+      () async {
+    final operations = DeferredPreviewOperations();
+    final model =
+        DayPermutationsViewModel([], operations: operations, dayId: '1');
+    final result = model.preview();
+    model.dispose();
+    operations.completer.complete([]);
+    expect(await result, isEmpty);
+  });
   test('retry after a write failure never applies the permutation twice',
       () async {
     final operations = FakeOperations();
@@ -38,6 +50,14 @@ void main() {
     expect(model.participantMapping, {'1': '1', '2': '3', '3': '2'});
     model.dispose();
   });
+}
+
+class DeferredPreviewOperations extends FakeOperations {
+  final completer = Completer<List<String>>();
+  @override
+  Future<List<String>> preview(
+          String id, Map<String, String> p, Map<String, String> t) =>
+      completer.future;
 }
 
 class FakeOperations implements DayPermutationsOperations {
