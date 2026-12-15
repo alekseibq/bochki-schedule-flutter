@@ -1,6 +1,7 @@
 import 'package:bochki_schedule_app/src/domain/workdays/workday.dart';
 import 'package:bochki_schedule_app/src/domain/workdays/workdays_validation_exception.dart';
 import 'package:bochki_schedule_app/src/features/workdays/ipc_workdays_operations.dart';
+import 'package:bochki_schedule_app/src/features/workdays/workdays_operations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -42,6 +43,22 @@ void main() {
           Workday(id: 'new', name: 'День', calendarDate: DateTime(2026))),
       throwsA(isA<WorkdaysValidationException>()
           .having((error) => error.message, 'message', 'Дата занята')),
+    );
+  });
+  test('preserves the main window error and stack trace', () async {
+    final operations = IpcWorkdaysOperations((_, __) async => {
+          'ok': false,
+          'error': 'StateError: disk failure',
+          'stackTrace': 'original main window stack',
+        });
+    await expectLater(
+      operations.update(
+          Workday(id: '42', name: 'День', calendarDate: DateTime(2026))),
+      throwsA(isA<WorkdaysOperationException>()
+          .having(
+              (error) => error.message, 'message', 'StateError: disk failure')
+          .having((error) => error.remoteStackTrace, 'stack',
+              'original main window stack')),
     );
   });
 }

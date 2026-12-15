@@ -66,8 +66,10 @@ final class IpcWorkdaysOperations implements WorkdaysOperations {
       if (result['validation'] == true) {
         throw WorkdaysValidationException(result['error'] as String);
       }
-      throw StateError(
-          result['error'] as String? ?? 'Не удалось сохранить изменения.');
+      throw WorkdaysOperationException(
+        result['error'] as String? ?? 'Не удалось сохранить изменения.',
+        result['stackTrace'] as String?,
+      );
     }
     return Map<String, dynamic>.from(result['entry'] as Map? ?? const {});
   }

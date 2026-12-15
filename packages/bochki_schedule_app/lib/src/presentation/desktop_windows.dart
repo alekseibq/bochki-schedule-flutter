@@ -85,6 +85,26 @@ typedef MainWindowClosingHandler = Future<void> Function();
 typedef DesktopWindowFocusOperation = Future<void> Function(String windowId);
 typedef DesktopWindowVisibilityNotifier = Future<void> Function(bool visible);
 
+/// Only windows with a directory_changed handler participate in the broadcast.
+bool receivesDirectoryChanges(DesktopWindowKind kind) => switch (kind) {
+      DesktopWindowKind.procedureStatistics ||
+      DesktopWindowKind.procedureSession ||
+      DesktopWindowKind.freeTime ||
+      DesktopWindowKind.quickReassignments ||
+      DesktopWindowKind.participants ||
+      DesktopWindowKind.assistants ||
+      DesktopWindowKind.procedureKinds ||
+      DesktopWindowKind.workdays ||
+      DesktopWindowKind.procedureKindEditor ||
+      DesktopWindowKind.workdayEditor =>
+        true,
+      DesktopWindowKind.main ||
+      DesktopWindowKind.statisticsTotalSettings ||
+      DesktopWindowKind.accompanimentReportSettings ||
+      DesktopWindowKind.dayPermutations =>
+        false,
+    };
+
 CascadeCloseTimeoutHandler? _cascadeCloseTimeoutHandler;
 MainWindowClosingHandler? _mainWindowClosingHandler;
 
@@ -1906,8 +1926,12 @@ final class DesktopWindowCoordinator {
       return {'ok': false, 'error': error.message, 'validation': true};
     } on ProcedureKindsValidationException catch (error) {
       return {'ok': false, 'error': error.message, 'validation': true};
-    } catch (error) {
-      return {'ok': false, 'error': error.toString()};
+    } catch (error, stackTrace) {
+      return {
+        'ok': false,
+        'error': error.toString(),
+        'stackTrace': stackTrace.toString(),
+      };
     }
   }
 
@@ -1915,8 +1939,8 @@ final class DesktopWindowCoordinator {
     await _onDirectoryChanged(directory);
     await _sessions.load();
     for (final controller in await WindowController.getAll()) {
-      if (windowKindFromArguments(controller.arguments) !=
-          DesktopWindowKind.main) {
+      if (receivesDirectoryChanges(
+          windowKindFromArguments(controller.arguments))) {
         await controller.invokeMethod<void>('directory_changed', directory);
       }
     }

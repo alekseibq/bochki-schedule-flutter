@@ -4,6 +4,7 @@ import 'package:bochki_schedule_app/src/features/workdays/workdays_operations.da
 import 'package:bochki_schedule_app/src/features/workdays/workdays_view_model.dart';
 import 'package:bochki_schedule_app/src/features/workdays/workday_form_content.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _WorkdaysOperations implements WorkdaysOperations {
@@ -70,6 +71,16 @@ void main() {
 
   testWidgets('shows a failed save inside the standalone workday form',
       (tester) async {
+    String? copiedText;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
     final operations = _WorkdaysOperations()..failCreate = true;
     final viewModel = WorkdaysViewModel.fromOperations(operations);
     await tester.pumpWidget(MaterialApp(
@@ -94,6 +105,25 @@ void main() {
 
     expect(find.text('Не удалось сохранить изменения.'), findsOneWidget);
     expect(viewModel.actionErrorMessage, isNull);
+    final details = find.byKey(const Key('workday_error_details'));
+    expect(details, findsOneWidget);
+    await tester.tap(details);
+    await tester.pumpAndSettle();
+    expect(find.text('Подробности ошибки'), findsOneWidget);
+    expect(find.textContaining('Bad state: offline'), findsOneWidget);
+    await tester.tap(find.text('Копировать'));
+    await tester.pump();
+    expect(copiedText, contains('Bad state: offline'));
+    expect(copiedText, contains('workdays_content_test.dart'));
+    await tester.tap(find.text('Закрыть'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byKey(const Key('workday_name_field')), 'Новый');
+    await tester.pump();
+    expect(find.byKey(const Key('workday_error_details')), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
     viewModel.dispose();
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 }

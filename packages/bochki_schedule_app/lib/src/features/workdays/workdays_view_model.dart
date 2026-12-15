@@ -40,6 +40,8 @@ final class WorkdaysViewModel extends ChangeNotifier {
   bool _isSaving = false;
   String? _loadErrorMessage;
   String? _formErrorMessage;
+  String? _formErrorDetails;
+  String? _formErrorSummary;
   String? _actionErrorMessage;
 
   List<Workday> get workdays => _workdays;
@@ -47,6 +49,8 @@ final class WorkdaysViewModel extends ChangeNotifier {
   bool get isSaving => _isSaving;
   String? get loadErrorMessage => _loadErrorMessage;
   String? get formErrorMessage => _formErrorMessage;
+  String? get formErrorDetails => _formErrorDetails;
+  String? get formErrorSummary => _formErrorSummary;
   String? get actionErrorMessage => _actionErrorMessage;
 
   Future<void> loadWorkdays() async {
@@ -79,6 +83,8 @@ final class WorkdaysViewModel extends ChangeNotifier {
       return;
     }
     _formErrorMessage = null;
+    _formErrorDetails = null;
+    _formErrorSummary = null;
     notifyListeners();
   }
 
@@ -155,6 +161,8 @@ final class WorkdaysViewModel extends ChangeNotifier {
     Future<Workday> Function() action,
   ) async {
     _formErrorMessage = null;
+    _formErrorDetails = null;
+    _formErrorSummary = null;
     _actionErrorMessage = null;
     _isSaving = true;
     notifyListeners();
@@ -164,11 +172,17 @@ final class WorkdaysViewModel extends ChangeNotifier {
     } on WorkdaysValidationException catch (error) {
       _formErrorMessage = error.message;
       return null;
-    } catch (_) {
+    } catch (error, stackTrace) {
       // A list host can surface action errors in a snackbar, but the native
       // editor is hosted on its own. Keep form-save failures with the form so
       // both hosts visibly preserve the failed edit.
       _formErrorMessage = 'Не удалось сохранить изменения.';
+      _formErrorSummary = error.toString();
+      final trace =
+          error is WorkdaysOperationException && error.remoteStackTrace != null
+              ? error.remoteStackTrace!
+              : stackTrace.toString();
+      _formErrorDetails = '${error.toString()}\n\n$trace';
       return null;
     } finally {
       _isSaving = false;
