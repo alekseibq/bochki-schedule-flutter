@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.21.1
+
+Release date: 2026-12-15
+
+### Highlights
+
+- Fixed saving a day after using day permutations, avoiding a misleading
+  error and repeated day creation.
+- Added copyable diagnostic details for unexpected day creation and editing
+  errors.
+
+### Details
+
+- `fix: save workdays after day permutations (#287)`
+
 ## v0.21.0
 
 Release date: 2026-12-15
