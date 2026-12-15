@@ -203,13 +203,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: intel
-            runner: macos-15-intel
-            architecture: x64
-            artifact_name: bochki-schedule-macos-intel-release
-            zip_name: bochki_schedule_app-macos-intel-release.zip
           - name: arm64
-            runner: macos-15
+            runner: macos-26
             architecture: ARM64
             artifact_name: bochki-schedule-macos-arm64-release
             zip_name: bochki_schedule_app-macos-arm64-release.zip
@@ -262,7 +257,7 @@ jobs:
           if-no-files-found: error
 
   macos-release-publish:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    if: ${{ false }}
     needs: macos-release-build
     runs-on: ubuntu-latest
     permissions:
