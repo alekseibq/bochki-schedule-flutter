@@ -10,9 +10,7 @@ abstract interface class ProcedureSessionsRepository {
   /// Replaces a group of existing sessions as one logical operation.
   /// Implementations must not expose a partially replaced group.
   Future<void> updateMany(List<ProcedureSessionRaw> procedureSessions) async {
-    for (final session in procedureSessions) {
-      await update(session);
-    }
+    throw UnsupportedError('Atomic batch updates are not implemented.');
   }
 
   Future<void> delete(String procedureSessionId);

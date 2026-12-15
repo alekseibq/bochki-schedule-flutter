@@ -2113,7 +2113,8 @@ void main() {
     expect(tester.widget<TextField>(capacity).controller!.text, '0');
   });
 
-  testWidgets('workdays dialog supports create edit delete and reorder stub', (
+  testWidgets(
+      'workdays dialog supports create edit delete and opens permutations', (
     tester,
   ) async {
     final context = _buildTestContext(
@@ -2205,7 +2206,8 @@ void main() {
     await tester.tap(find.byKey(const Key('workday_reorder_2')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('workday_reorder_dialog')), findsOneWidget);
-    await tester.tap(find.text('Закрыть'));
+    expect(find.text('Перестановки: День 3'), findsOneWidget);
+    await tester.tap(find.text('Отмена'));
     await tester.pumpAndSettle();
 
     final row = find.byKey(const Key('workday_row_2'));

@@ -32,6 +32,8 @@ import 'domain/procedure_sessions/list_procedure_sessions_use_case.dart';
 import 'domain/procedure_sessions/list_rich_procedure_sessions_use_case.dart';
 import 'domain/procedure_sessions/list_procedure_sessions_with_conflicts_use_case.dart';
 import 'domain/procedure_sessions/update_procedure_session_use_case.dart';
+import 'domain/procedure_sessions/day_permutations_use_case.dart';
+import 'domain/procedure_sessions/day_permutation_conflicts_use_case.dart';
 import 'domain/procedure_sessions/quick_reassignments_use_case.dart';
 import 'domain/procedure_kinds/create_procedure_kind_use_case.dart';
 import 'domain/procedure_kinds/delete_procedure_kind_use_case.dart';
@@ -386,6 +388,17 @@ final class AppBootstrap {
       deleteProcedureSessionUseCase: deleteProcedureSessionUseCase,
       clearProcedureSessionsUseCase: clearProcedureSessionsUseCase,
       quickReassignmentsUseCase: quickReassignmentsUseCase,
+      dayPermutationsUseCase: DayPermutationsUseCase(
+        sessions: procedureSessionsRepository,
+        humans: humansRepository,
+        workdays: workdaysRepository,
+      ),
+      dayPermutationConflictsUseCase: DayPermutationConflictsUseCase(
+        sessions: listRichProcedureSessionsUseCase,
+        humans: listHumansUseCase,
+        assistants: listAssistantsUseCase,
+        settings: getProgramSettingsUseCase,
+      ),
       flushPending: syncCoordinator.flushPending,
       shutdown: syncCoordinator.shutdown,
       templateService: templateService,
