@@ -7,6 +7,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 
 void main() {
+  test('directory notifications target only windows that handle them', () {
+    expect(
+        receivesDirectoryChanges(DesktopWindowKind.dayPermutations), isFalse);
+    expect(receivesDirectoryChanges(DesktopWindowKind.statisticsTotalSettings),
+        isFalse);
+    expect(
+        receivesDirectoryChanges(DesktopWindowKind.accompanimentReportSettings),
+        isFalse);
+    expect(receivesDirectoryChanges(DesktopWindowKind.workdays), isTrue);
+    expect(receivesDirectoryChanges(DesktopWindowKind.workdayEditor), isTrue);
+  });
+
   testWidgets('child windows apply the persisted scale to their dialogs',
       (tester) async {
     await tester.pumpWidget(

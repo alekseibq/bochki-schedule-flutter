@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../domain/workdays/workday.dart';
 import 'workday_date_format.dart';
@@ -69,6 +70,27 @@ class _WorkdayFormContentState extends State<WorkdayFormContent> {
     if (result != null && mounted) widget.onSaved(result);
   }
 
+  Future<void> _showErrorDetails(String details) => showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Подробности ошибки'),
+          content: SizedBox(
+            width: 600,
+            child: SingleChildScrollView(child: SelectableText(details)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Clipboard.setData(ClipboardData(text: details)),
+              child: const Text('Копировать'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Закрыть'),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: widget.viewModel,
@@ -93,7 +115,26 @@ class _WorkdayFormContentState extends State<WorkdayFormContent> {
             ),
             if (widget.viewModel.formErrorMessage case final message?) ...[
               const SizedBox(height: 12),
-              Text(message, style: const TextStyle(color: Color(0xFFB42318))),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Flexible(
+                  child: Text(message,
+                      style: const TextStyle(color: Color(0xFFB42318))),
+                ),
+                if (widget.viewModel.formErrorDetails case final details?)
+                  Tooltip(
+                    message: widget.viewModel.formErrorSummary ?? message,
+                    child: IconButton(
+                      key: const Key('workday_error_details'),
+                      tooltip: null,
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 32, minHeight: 24),
+                      icon: const Icon(Icons.info_outline, size: 18),
+                      onPressed: () => _showErrorDetails(details),
+                    ),
+                  ),
+              ]),
             ],
             const SizedBox(height: 20),
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [

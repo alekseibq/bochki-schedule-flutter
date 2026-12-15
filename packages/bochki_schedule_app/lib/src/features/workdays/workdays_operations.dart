@@ -4,6 +4,17 @@ import '../../domain/workdays/list_workdays_use_case.dart';
 import '../../domain/workdays/update_workday_use_case.dart';
 import '../../domain/workdays/workday.dart';
 
+/// A failure reported by the main window, preserving its original stack.
+final class WorkdaysOperationException implements Exception {
+  const WorkdaysOperationException(this.message, this.remoteStackTrace);
+
+  final String message;
+  final String? remoteStackTrace;
+
+  @override
+  String toString() => message;
+}
+
 /// Feature operations for the workdays list and editor hosts.
 abstract interface class WorkdaysOperations {
   Future<List<Workday>> list();

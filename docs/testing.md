@@ -69,6 +69,10 @@ Run this check on both Windows and macOS:
     another day and verify it shows fresh identity mappings and the new day.
     Check column resizing, scrolling, parent blocking, system close and cascade
     close while this nested window is open.
+    After saving permutations, edit the same day's date and save it. Verify the
+    editor closes, the list updates, and the change remains after restart. Also
+    create a day after closing the permutations window and verify it appears
+    once in the list and after restart.
 
 ## Linux Integration Prerequisites
 
