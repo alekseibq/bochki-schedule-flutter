@@ -1,3 +1,4 @@
+import '../../domain/workdays/create_workday_from_source_use_case.dart';
 import '../../domain/workdays/create_workday_use_case.dart';
 import '../../domain/workdays/delete_workday_use_case.dart';
 import '../../domain/workdays/list_workdays_use_case.dart';
@@ -18,6 +19,8 @@ final class WorkdaysOperationException implements Exception {
 /// Feature operations for the workdays list and editor hosts.
 abstract interface class WorkdaysOperations {
   Future<List<Workday>> list();
+  Future<WorkdayCopyPreview> prepareCopy(Workday day, String sourceId);
+  Future<Workday> applyCopy(int token);
   Future<Workday> create(Workday workday);
   Future<Workday> update(Workday workday);
   Future<int> countReferences(String id);
@@ -29,12 +32,14 @@ abstract interface class WorkdaysOperations {
 final class UseCaseWorkdaysOperations implements WorkdaysOperations {
   const UseCaseWorkdaysOperations({
     required ListWorkdaysUseCase listWorkdaysUseCase,
+    required CreateWorkdayFromSourceUseCase copyWorkdayUseCase,
     required CreateWorkdayUseCase createWorkdayUseCase,
     required UpdateWorkdayUseCase updateWorkdayUseCase,
     required DeleteWorkdayUseCase deleteWorkdayUseCase,
     required Future<List<double>> Function() loadColumnWidths,
     required Future<void> Function(List<double>) saveColumnWidths,
   })  : _list = listWorkdaysUseCase,
+        _copy = copyWorkdayUseCase,
         _create = createWorkdayUseCase,
         _update = updateWorkdayUseCase,
         _delete = deleteWorkdayUseCase,
@@ -42,6 +47,7 @@ final class UseCaseWorkdaysOperations implements WorkdaysOperations {
         _saveColumnWidths = saveColumnWidths;
 
   final ListWorkdaysUseCase _list;
+  final CreateWorkdayFromSourceUseCase _copy;
   final CreateWorkdayUseCase _create;
   final UpdateWorkdayUseCase _update;
   final DeleteWorkdayUseCase _delete;
@@ -50,6 +56,11 @@ final class UseCaseWorkdaysOperations implements WorkdaysOperations {
 
   @override
   Future<List<Workday>> list() => _list.execute();
+  @override
+  Future<WorkdayCopyPreview> prepareCopy(Workday day, String sourceId) =>
+      _copy.prepare(day, sourceId);
+  @override
+  Future<Workday> applyCopy(int token) => _copy.apply(token);
   @override
   Future<Workday> create(Workday value) => _create.execute(value);
   @override

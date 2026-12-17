@@ -19,6 +19,7 @@ import 'data/procedure_kinds/project_document_procedure_kinds_repository.dart';
 import 'data/program_settings/project_document_program_settings_repository.dart';
 import 'data/assistants/project_document_assistants_repository.dart';
 import 'data/ui_settings/ui_settings_repository.dart';
+import 'data/workdays/project_document_workday_copy_repository.dart';
 import 'data/workdays/project_document_workdays_repository.dart';
 import 'domain/humans/list_humans_use_case.dart';
 import 'domain/participants/create_participant_use_case.dart';
@@ -50,6 +51,7 @@ import 'domain/assistants/create_assistant_use_case.dart';
 import 'domain/assistants/delete_assistant_use_case.dart';
 import 'domain/assistants/list_assistants_use_case.dart';
 import 'domain/assistants/update_assistant_use_case.dart';
+import 'domain/workdays/create_workday_from_source_use_case.dart';
 import 'domain/workdays/create_workday_use_case.dart';
 import 'domain/workdays/delete_workday_use_case.dart';
 import 'domain/workdays/list_workdays_use_case.dart';
@@ -366,6 +368,11 @@ final class AppBootstrap {
       updateProcedureKindUseCase: updateProcedureKindUseCase,
       deleteProcedureKindUseCase: deleteProcedureKindUseCase,
       listWorkdaysUseCase: listWorkdaysUseCase,
+      copyWorkdayUseCase: CreateWorkdayFromSourceUseCase(
+          listWorkdaysUseCase,
+          listProcedureSessionsWithConflictsUseCase,
+          ProjectDocumentWorkdayCopyRepository(
+              workdaysRepository, procedureSessionsRepository, idAllocator)),
       createWorkdayUseCase: createWorkdayUseCase,
       updateWorkdayUseCase: updateWorkdayUseCase,
       deleteWorkdayUseCase: deleteWorkdayUseCase,

@@ -5,6 +5,40 @@ import 'package:bochki_schedule_app/src/features/workdays/workdays_operations.da
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('copy preview sends the source and apply sends only its token',
+      () async {
+    final ops = IpcWorkdaysOperations((method, args) async {
+      expect(method, 'directoryMutate');
+      final request = args as Map;
+      expect(request['directory'], 'workdays');
+      if (request['action'] == 'prepareCopy') {
+        expect(request['id'], '1');
+        expect(request['entry'], {'name': 'Копия', 'date': '2026-01-02'});
+        return {
+          'ok': true,
+          'entry': {
+            'token': 5,
+            'source': {'id': '1', 'name': 'День', 'date': '2026-01-01'},
+            'count': 2,
+            'problems': ['10:00 — Конфликт']
+          }
+        };
+      }
+      expect(request['action'], 'applyCopy');
+      expect(request['entry'], {'token': 5});
+      return {
+        'ok': true,
+        'entry': {'id': '4', 'name': 'Копия', 'date': '2026-01-02'}
+      };
+    });
+    final preview = await ops.prepareCopy(
+        Workday(id: 'new', name: 'Копия', calendarDate: DateTime(2026, 1, 2)),
+        '1');
+    expect(preview.source.name, 'День');
+    expect(preview.count, 2);
+    expect(preview.problems, ['10:00 — Конфликт']);
+    expect((await ops.applyCopy(preview.token)).id, '4');
+  });
   test('reads and writes column widths over IPC', () async {
     final calls = <String>[];
     final operations = IpcWorkdaysOperations((method, arguments) async {

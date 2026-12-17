@@ -31,6 +31,7 @@ import 'domain/assistants/create_assistant_use_case.dart';
 import 'domain/assistants/delete_assistant_use_case.dart';
 import 'domain/assistants/list_assistants_use_case.dart';
 import 'domain/assistants/update_assistant_use_case.dart';
+import 'domain/workdays/create_workday_from_source_use_case.dart';
 import 'domain/workdays/create_workday_use_case.dart';
 import 'domain/workdays/delete_workday_use_case.dart';
 import 'domain/workdays/list_workdays_use_case.dart';
@@ -60,6 +61,7 @@ final class AppServices {
     required this.updateProcedureKindUseCase,
     required this.deleteProcedureKindUseCase,
     required this.listWorkdaysUseCase,
+    required this.copyWorkdayUseCase,
     required this.createWorkdayUseCase,
     required this.updateWorkdayUseCase,
     required this.deleteWorkdayUseCase,
@@ -104,6 +106,7 @@ final class AppServices {
   final UpdateProcedureKindUseCase updateProcedureKindUseCase;
   final DeleteProcedureKindUseCase deleteProcedureKindUseCase;
   final ListWorkdaysUseCase listWorkdaysUseCase;
+  final CreateWorkdayFromSourceUseCase copyWorkdayUseCase;
   final CreateWorkdayUseCase createWorkdayUseCase;
   final UpdateWorkdayUseCase updateWorkdayUseCase;
   final DeleteWorkdayUseCase deleteWorkdayUseCase;

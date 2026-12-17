@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../domain/workdays/create_workday_from_source_use_case.dart';
 import '../../domain/workdays/workday.dart';
 import 'workday_date_format.dart';
 import 'workdays_view_model.dart';
@@ -29,6 +30,55 @@ class WorkdayFormContent extends StatefulWidget {
 class _WorkdayFormContentState extends State<WorkdayFormContent> {
   late final TextEditingController _name;
   late DateTime _date;
+  bool _copy = false;
+  String? _sourceId;
+
+  String _label(Workday day) =>
+      '${day.name} — ${formatWorkdayDate(day.calendarDate)}';
+
+  Future<bool> _confirm(WorkdayCopyPreview preview) async {
+    if (!mounted) return false;
+    final empty = preview.count == 0;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(empty
+            ? 'В исходном дне нет назначенных процедур'
+            : 'В расписании исходного дня обнаружены конфликты'),
+        content: SizedBox(
+            width: 560,
+            child: SingleChildScrollView(
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(_label(preview.source)),
+                  const SizedBox(height: 12),
+                  Text(empty
+                      ? 'Новый день будет создан с пустым расписанием.'
+                      : 'При создании нового дня эти конфликты сохранятся.'),
+                  for (final problem in preview.problems)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(problem)),
+                ]))),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Отмена')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(empty ? 'Создать пустой день' : 'Создать всё равно')),
+        ],
+      ),
+    );
+    return mounted && confirmed == true;
+  }
+
+  void _selectMode(bool? value) {
+    setState(() => _copy = value ?? false);
+    widget.viewModel.clearFormError();
+  }
 
   @override
   void initState() {
@@ -64,6 +114,8 @@ class _WorkdayFormContentState extends State<WorkdayFormContent> {
             rawCalendarDate: formatWorkdayDate(_date),
           )
         : await widget.viewModel.createWorkday(
+            sourceId: _copy ? _sourceId : null,
+            confirm: _confirm,
             rawName: _name.text,
             rawCalendarDate: formatWorkdayDate(_date),
           );
@@ -94,7 +146,8 @@ class _WorkdayFormContentState extends State<WorkdayFormContent> {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: widget.viewModel,
-        builder: (_, __) => Column(
+        builder: (_, __) => SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -113,6 +166,45 @@ class _WorkdayFormContentState extends State<WorkdayFormContent> {
               icon: const Icon(Icons.calendar_month),
               label: Text(formatWorkdayDate(_date)),
             ),
+            if (!widget.isEditing) ...[
+              const SizedBox(height: 12),
+              const Text('Создать день'),
+              RadioListTile<bool>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: false,
+                  groupValue: _copy,
+                  onChanged: widget.viewModel.isSaving ? null : _selectMode,
+                  title: const Text('С новым расписанием')),
+              RadioListTile<bool>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: true,
+                  groupValue: _copy,
+                  onChanged: widget.viewModel.isSaving ||
+                          widget.viewModel.workdays.isEmpty
+                      ? null
+                      : _selectMode,
+                  title: const Text('На основе дня')),
+              DropdownButton<String>(
+                isExpanded: true,
+                value: _sourceId,
+                hint: const Text('Выберите день'),
+                items: [
+                  for (final day in widget.viewModel.workdays)
+                    DropdownMenuItem(
+                        value: day.id,
+                        child:
+                            Text(_label(day), overflow: TextOverflow.ellipsis))
+                ],
+                onChanged: !_copy || widget.viewModel.isSaving
+                    ? null
+                    : (value) {
+                        setState(() => _sourceId = value);
+                        widget.viewModel.clearFormError();
+                      },
+              ),
+            ],
             if (widget.viewModel.formErrorMessage case final message?) ...[
               const SizedBox(height: 12),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -143,10 +235,13 @@ class _WorkdayFormContentState extends State<WorkdayFormContent> {
                   child: const Text('Отмена')),
               const SizedBox(width: 12),
               FilledButton(
-                  onPressed: widget.viewModel.isSaving ? null : _submit,
+                  onPressed:
+                      widget.viewModel.isSaving || (_copy && _sourceId == null)
+                          ? null
+                          : _submit,
                   child: Text(widget.isEditing ? 'Сохранить' : 'Создать')),
             ]),
           ],
-        ),
+        )),
       );
 }

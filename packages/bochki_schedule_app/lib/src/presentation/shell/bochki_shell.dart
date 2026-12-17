@@ -367,6 +367,7 @@ class _BochkiShellState extends State<BochkiShell> {
     final viewModel = WorkdaysViewModel.fromOperations(
       UseCaseWorkdaysOperations(
         listWorkdaysUseCase: widget.services.listWorkdaysUseCase,
+        copyWorkdayUseCase: widget.services.copyWorkdayUseCase,
         createWorkdayUseCase: widget.services.createWorkdayUseCase,
         updateWorkdayUseCase: widget.services.updateWorkdayUseCase,
         deleteWorkdayUseCase: widget.services.deleteWorkdayUseCase,
@@ -419,6 +420,7 @@ class _BochkiShellState extends State<BochkiShell> {
     } finally {
       viewModel.dispose();
       await _refreshWorkdaysCount();
+      if (mounted) await _procedureSessionsViewModel.load();
       if (mounted) {
         setState(() {
           _workdaysDialogOpen = false;
