@@ -77,9 +77,11 @@ final class DayPermutationConflictsUseCase {
       messages.add(
           '${conflict.timeStart} — ${name == null ? '' : '$name: '}$procedures: ${conflict.message ?? 'пересечение расписания'}.');
     }
-    final previousSelf =
-        before.where(_isSelf).map((s) => '${s.id}|${s.participantId}').toSet();
-    for (final session in after.where(_isSelf)) {
+    final previousSelf = before
+        .where((s) => s.isSelfAccompanied)
+        .map((s) => '${s.id}|${s.participantId}')
+        .toSet();
+    for (final session in after.where((s) => s.isSelfAccompanied)) {
       if (previousSelf.contains('${session.id}|${session.participantId}')) {
         continue;
       }
@@ -88,9 +90,6 @@ final class DayPermutationConflictsUseCase {
     }
     return messages.toList()..sort();
   }
-
-  bool _isSelf(ProcedureSessionRich s) =>
-      s.participantId != null && s.participantId == s.assistantId;
 
   int _finishFor(ProcedureSessionRich session, String personId) {
     final ends = <int>[

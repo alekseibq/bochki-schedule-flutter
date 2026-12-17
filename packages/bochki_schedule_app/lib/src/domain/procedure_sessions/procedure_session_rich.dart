@@ -28,6 +28,9 @@ final class ProcedureSessionRich {
   String get procedureKindId => raw.procedureKindId;
   String? get assistantId => raw.assistantId;
 
+  bool get isSelfAccompanied =>
+      raw.clientId != null && raw.clientId == raw.companionId;
+
   bool get requiresAssistant => procedureKind?.requiresAssistant ?? false;
 
   String? get finishTime {

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../domain/workdays/create_workday_from_source_use_case.dart';
 import '../../domain/workdays/create_workday_use_case.dart';
 import '../../domain/workdays/delete_workday_use_case.dart';
 import '../../domain/workdays/list_workdays_use_case.dart';
@@ -12,12 +13,14 @@ import 'workdays_operations.dart';
 final class WorkdaysViewModel extends ChangeNotifier {
   WorkdaysViewModel({
     required ListWorkdaysUseCase listWorkdaysUseCase,
+    required CreateWorkdayFromSourceUseCase copyWorkdayUseCase,
     required CreateWorkdayUseCase createWorkdayUseCase,
     required UpdateWorkdayUseCase updateWorkdayUseCase,
     required DeleteWorkdayUseCase deleteWorkdayUseCase,
     WorkdayDefaults? defaults,
   })  : _operations = UseCaseWorkdaysOperations(
           listWorkdaysUseCase: listWorkdaysUseCase,
+          copyWorkdayUseCase: copyWorkdayUseCase,
           createWorkdayUseCase: createWorkdayUseCase,
           updateWorkdayUseCase: updateWorkdayUseCase,
           deleteWorkdayUseCase: deleteWorkdayUseCase,
@@ -95,15 +98,21 @@ final class WorkdaysViewModel extends ChangeNotifier {
   Future<Workday?> createWorkday({
     required String rawName,
     required String rawCalendarDate,
+    String? sourceId,
+    Future<bool> Function(WorkdayCopyPreview)? confirm,
   }) {
     return _runFormCommand(() async {
-      final createdWorkday = await _operations.create(
-        _buildWorkday(
-          id: 'new',
-          rawName: rawName,
-          rawCalendarDate: rawCalendarDate,
-        ),
-      );
+      final draft = _buildWorkday(
+          id: 'new', rawName: rawName, rawCalendarDate: rawCalendarDate);
+      final Workday createdWorkday;
+      if (sourceId == null) {
+        createdWorkday = await _operations.create(draft);
+      } else {
+        final preview = await _operations.prepareCopy(draft, sourceId);
+        if (preview.needsConfirmation &&
+            (confirm == null || !await confirm(preview))) return null;
+        createdWorkday = await _operations.applyCopy(preview.token);
+      }
       _workdays = _sortEntries([..._workdays, createdWorkday]);
       return createdWorkday;
     });
@@ -158,8 +167,9 @@ final class WorkdaysViewModel extends ChangeNotifier {
   }
 
   Future<Workday?> _runFormCommand(
-    Future<Workday> Function() action,
+    Future<Workday?> Function() action,
   ) async {
+    if (_isSaving) return null;
     _formErrorMessage = null;
     _formErrorDetails = null;
     _formErrorSummary = null;

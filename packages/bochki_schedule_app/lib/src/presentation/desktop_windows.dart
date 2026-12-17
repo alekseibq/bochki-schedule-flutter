@@ -1901,6 +1901,22 @@ final class DesktopWindowCoordinator {
           if (action == 'delete') {
             await _services.deleteWorkdayUseCase
                 .execute(values['id'] as String);
+          } else if (action == 'prepareCopy') {
+            final preview = await _services.copyWorkdayUseCase.prepare(
+                _workdayFromMap({...entry, 'id': 'new'}),
+                values['id'] as String);
+            return {
+              'ok': true,
+              'entry': {
+                'token': preview.token,
+                'source': _workdayMap(preview.source),
+                'count': preview.count,
+                'problems': preview.problems
+              }
+            };
+          } else if (action == 'applyCopy') {
+            savedEntry = _workdayMap(await _services.copyWorkdayUseCase
+                .apply(entry['token'] as int));
           } else if (action == 'create') {
             final day = _workdayFromMap({...entry, 'id': 'new'});
             savedEntry =
@@ -1995,7 +2011,7 @@ Future<void> configureChildWindow(DesktopWindowKind kind) async {
                     : kind == DesktopWindowKind.procedureKindEditor
                         ? scaled(const Size(820, 560))
                         : isEditor
-                            ? const Size(650, 500)
+                            ? scaled(const Size(650, 560))
                             : const Size(900, 680),
     minimumSize: kind == DesktopWindowKind.dayPermutations
         ? scaled(const Size(620, 420))
@@ -2924,10 +2940,10 @@ class _DirectoryChildWindowState extends State<DirectoryChildWindow> {
       return;
     }
     _handlerRegistration = registration;
-    if (_isPeopleDirectory) {
+    if (_isPeopleDirectory || _kind == DesktopWindowKind.workdayEditor) {
       _closeRequestRegistration =
           registerCurrentDesktopWindowCloseRequestHandler(
-        _requestPeopleDirectoryClose,
+        _requestDirectoryClose,
       );
     }
     await _load();
@@ -2995,7 +3011,10 @@ class _DirectoryChildWindowState extends State<DirectoryChildWindow> {
     super.dispose();
   }
 
-  Future<bool> _requestPeopleDirectoryClose() async {
+  Future<bool> _requestDirectoryClose() async {
+    if (_kind == DesktopWindowKind.workdayEditor) {
+      return !(_workdaysViewModel?.isSaving ?? false);
+    }
     if (_kind == DesktopWindowKind.participants) {
       return await _participantsContentKey.currentState?.requestClose() ?? true;
     }

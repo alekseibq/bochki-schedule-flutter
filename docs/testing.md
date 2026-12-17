@@ -74,6 +74,13 @@ Run this check on both Windows and macOS:
     create a day after closing the permutations window and verify it appears
     once in the list and after restart.
 
+11. In «Дни», create a day using «На основе дня». Check that a source must be
+    selected explicitly. Cancel the conflict warning, verify the draft is intact,
+    then confirm and compare both schedules. Repeat with an empty source and a
+    clean group session. Reopen the editor and verify the default mode resets.
+    Apply permutations to the copy and check that the source stays unchanged
+    after restart. Check scrolling at minimum window size and increased UI scale.
+
 ## Linux Integration Prerequisites
 
 For local Linux desktop integration runs, install:

@@ -1,3 +1,4 @@
+import 'package:bochki_schedule_app/src/domain/workdays/create_workday_from_source_use_case.dart';
 import 'package:bochki_schedule_app/src/domain/workdays/workday.dart';
 import 'package:bochki_schedule_app/src/features/workdays/workdays_content.dart';
 import 'package:bochki_schedule_app/src/features/workdays/workdays_operations.dart';
@@ -11,7 +12,22 @@ class _WorkdaysOperations implements WorkdaysOperations {
   List<double> widths = [260, 160, 100, 90];
   bool failCreate = false;
   @override
-  Future<List<Workday>> list() async => [];
+  Future<List<Workday>> list() async => days;
+  final days = <Workday>[];
+  int copies = 0;
+  int count = 1;
+  List<String> problems = [];
+  @override
+  Future<WorkdayCopyPreview> prepareCopy(Workday day, String sourceId) async =>
+      WorkdayCopyPreview(
+          7, days.firstWhere((d) => d.id == sourceId), count, problems);
+  @override
+  Future<Workday> applyCopy(int token) async {
+    expect(token, 7);
+    copies++;
+    return days.first.copyWith(id: '8', name: 'Копия');
+  }
+
   @override
   Future<Workday> create(Workday workday) async {
     if (failCreate) throw StateError('offline');
@@ -32,6 +48,67 @@ class _WorkdaysOperations implements WorkdaysOperations {
 }
 
 void main() {
+  for (final empty in [true, false]) {
+    testWidgets('explicit choice, cancel, confirm and reset (empty: $empty)',
+        (tester) async {
+      final ops = _WorkdaysOperations()
+        ..days.add(
+            Workday(id: '1', name: 'Источник', calendarDate: DateTime(2026)))
+        ..count = empty ? 0 : 1
+        ..problems = empty ? [] : ['09:00 — Не назначен участник.'];
+      final vm = WorkdaysViewModel.fromOperations(ops);
+      await vm.loadWorkdays();
+      Workday? saved;
+      Future<void> open(int session, {bool edit = false}) =>
+          tester.pumpWidget(MaterialApp(
+              home: Scaffold(
+                  body: WorkdayFormContent(
+                      key: ValueKey(session),
+                      viewModel: vm,
+                      initialWorkday: vm.suggestDraftWorkday(),
+                      isEditing: edit,
+                      onSaved: (day) => saved = day,
+                      onCancel: () {}))));
+      Future<void> tap(String label) async {
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+      }
+
+      DropdownButton<String> dropdown() =>
+          tester.widget(find.byType(DropdownButton<String>));
+      await open(1);
+      expect(dropdown().onChanged, isNull);
+      await tap('На основе дня');
+      expect(dropdown().onChanged, isNotNull);
+      expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+          isNull);
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tap('Источник — 01.01.2026');
+      await tap('С новым расписанием');
+      expect(dropdown().onChanged, isNull);
+      await tap('На основе дня');
+      expect(dropdown().value, '1');
+      await tap('Создать');
+      final button = empty ? 'Создать пустой день' : 'Создать всё равно';
+      expect(find.text(button), findsOneWidget);
+      if (!empty) expect(find.text(ops.problems.single), findsOneWidget);
+      await tap('Отмена');
+      expect(saved, isNull);
+      expect(ops.copies, 0);
+      expect(dropdown().value, '1');
+      await tap('Создать');
+      await tap(button);
+      expect(saved?.id, '8');
+      expect(ops.copies, 1);
+      await open(2);
+      expect(dropdown().onChanged, isNull);
+      expect(dropdown().value, isNull);
+      await open(3, edit: true);
+      expect(find.text('На основе дня'), findsNothing);
+    });
+  }
+
   testWidgets(
       'restores old widths, resizes adjacent columns, and persists them',
       (tester) async {

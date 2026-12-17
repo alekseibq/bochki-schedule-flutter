@@ -102,6 +102,12 @@ final class ProjectDocumentWorkdaysRepository
     );
   }
 
+  /// The copy repository notifies the coordinator after committing both parts.
+  void appendPrepared(WorkdayDto item) {
+    _entries.add(item);
+    markChanged();
+  }
+
   void _markRepositoryChanged() {
     markChanged();
     _onChanged();

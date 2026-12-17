@@ -1,3 +1,4 @@
+import '../../domain/workdays/create_workday_from_source_use_case.dart';
 import '../../domain/workdays/workday.dart';
 import '../../domain/workdays/workdays_validation_exception.dart';
 import 'workdays_operations.dart';
@@ -19,6 +20,20 @@ final class IpcWorkdaysOperations implements WorkdaysOperations {
         .toList(growable: false);
   }
 
+  @override
+  Future<WorkdayCopyPreview> prepareCopy(Workday day, String sourceId) async {
+    final result =
+        await _mutate('prepareCopy', id: sourceId, entry: _toMap(day));
+    return WorkdayCopyPreview(
+        result['token'] as int,
+        _fromMap(Map<String, dynamic>.from(result['source'] as Map)),
+        result['count'] as int,
+        (result['problems'] as List).cast<String>());
+  }
+
+  @override
+  Future<Workday> applyCopy(int token) async =>
+      _fromMap(await _mutate('applyCopy', entry: {'token': token}));
   @override
   Future<Workday> create(Workday value) async {
     return _fromMap(await _mutate('create', entry: _toMap(value)));

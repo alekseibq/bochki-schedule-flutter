@@ -46,7 +46,16 @@ void main() {
       printScheduleExporter: _FakePrintScheduleExporter(),
       appDataDirectory: Directory('/tmp/bochki_schedule_test'),
     );
+    final conflicts = ListProcedureSessionsWithConflictsUseCase(
+      listRichProcedureSessionsUseCase: listRichProcedureSessionsUseCase,
+      getProgramSettingsUseCase:
+          GetProgramSettingsUseCase(programSettingsRepository),
+    );
     final services = AppServices(
+      copyWorkdayUseCase: CreateWorkdayFromSourceUseCase(
+          ListWorkdaysUseCase(workdaysRepository),
+          conflicts,
+          _CopyRepository()),
       appDataDirectory: Directory('/tmp/bochki_schedule_test'),
       uiSettingsRepository: UiSettingsRepository(
         file: File('/tmp/bochki_schedule_test/ui_settings.json'),
@@ -97,12 +106,7 @@ void main() {
           UpdateProgramSettingsUseCase(programSettingsRepository),
       listProcedureSessionsUseCase: listProcedureSessionsUseCase,
       listRichProcedureSessionsUseCase: listRichProcedureSessionsUseCase,
-      listProcedureSessionsWithConflictsUseCase:
-          ListProcedureSessionsWithConflictsUseCase(
-        listRichProcedureSessionsUseCase: listRichProcedureSessionsUseCase,
-        getProgramSettingsUseCase:
-            GetProgramSettingsUseCase(programSettingsRepository),
-      ),
+      listProcedureSessionsWithConflictsUseCase: conflicts,
       createProcedureSessionUseCase: CreateProcedureSessionUseCase(
         procedureSessionsRepository,
         workdaysRepository: workdaysRepository,
@@ -483,3 +487,5 @@ final class _InMemoryWorkdaysRepository implements WorkdaysRepository {
     return workday;
   }
 }
+
+final class _CopyRepository extends Fake implements WorkdayCopyRepository {}

@@ -173,6 +173,13 @@ final class ProjectDocumentProcedureSessionsRepository
     );
   }
 
+  /// The copy repository notifies the coordinator after committing both parts.
+  void appendPrepared(List<ProcedureSessionDto> items) {
+    if (items.isEmpty) return;
+    _entries.addAll(items);
+    markChanged();
+  }
+
   void _markRepositoryChanged() {
     markChanged();
     _onChanged();

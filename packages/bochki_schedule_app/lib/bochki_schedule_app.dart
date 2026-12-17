@@ -78,6 +78,7 @@ export 'src/domain/assistants/assistant.dart';
 export 'src/domain/assistants/assistants_repository.dart';
 export 'src/domain/assistants/assistants_validation_exception.dart';
 export 'src/domain/assistants/update_assistant_use_case.dart';
+export 'src/domain/workdays/create_workday_from_source_use_case.dart';
 export 'src/domain/workdays/create_workday_use_case.dart';
 export 'src/domain/workdays/delete_workday_use_case.dart';
 export 'src/domain/workdays/list_workdays_use_case.dart';

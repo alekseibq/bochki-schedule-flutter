@@ -2114,6 +2114,52 @@ void main() {
   });
 
   testWidgets(
+      'workday fallback copies a clean schedule directly and returns to the list',
+      (tester) async {
+    final context = _buildTestContext(
+      participants: [Participant(id: '2', name: 'Иван')],
+      procedureKinds: [
+        ProcedureKind(
+            id: '3',
+            patternId: 'single',
+            name: 'Бочка',
+            participantBusyTime: 30)
+      ],
+      workdays: [
+        Workday(id: '10', name: 'Источник', calendarDate: DateTime(2026))
+      ],
+      procedureSessions: [
+        ProcedureSessionRaw(
+            id: '20',
+            dayId: '10',
+            clientId: '2',
+            procedureKindId: '3',
+            startTime: '10:00')
+      ],
+    );
+    await tester.pumpWidget(BochkiScheduleApp(
+        services: context.services, enableDesktopWindows: false));
+    await tester.pumpAndSettle();
+    await _openWorkdaysDialog(tester);
+    await tester.tap(find.byKey(const Key('workday_add_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('На основе дня'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+        of: find.byKey(const Key('workday_create_dialog')),
+        matching: find.byType(DropdownButton<String>)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Источник — 01.01.2026').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Создать').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('workday_create_dialog')), findsNothing);
+    expect(find.byKey(const Key('workday_row_11')), findsOneWidget);
+    expect(context.procedureSessionsRepository.sessions.map((s) => s.dayId),
+        ['10', '11']);
+  });
+
+  testWidgets(
       'workdays dialog supports create edit delete and opens permutations', (
     tester,
   ) async {
@@ -2686,6 +2732,14 @@ _TestContext _buildTestContext({
         procedureSessionsRepository: procedureSessionsRepository,
       ),
       listWorkdaysUseCase: ListWorkdaysUseCase(workdaysRepository),
+      copyWorkdayUseCase: CreateWorkdayFromSourceUseCase(
+          ListWorkdaysUseCase(workdaysRepository),
+          ListProcedureSessionsWithConflictsUseCase(
+              listRichProcedureSessionsUseCase:
+                  listRichProcedureSessionsUseCase,
+              getProgramSettingsUseCase:
+                  GetProgramSettingsUseCase(programSettingsRepository)),
+          _CopyRepository(workdaysRepository, procedureSessionsRepository)),
       createWorkdayUseCase: CreateWorkdayUseCase(workdaysRepository),
       updateWorkdayUseCase: UpdateWorkdayUseCase(workdaysRepository),
       deleteWorkdayUseCase: DeleteWorkdayUseCase(
@@ -3137,6 +3191,22 @@ final class _InMemoryProcedureKindsRepository
       _procedureKinds[index] = procedureKind.sanitizedForPersistence();
     }
     return procedureKind.sanitizedForPersistence();
+  }
+}
+
+final class _CopyRepository implements WorkdayCopyRepository {
+  _CopyRepository(this.days, this.sessions);
+  final _InMemoryWorkdaysRepository days;
+  final _InMemoryProcedureSessionsRepository sessions;
+  @override
+  Workday createWithSessions(Workday day, List<ProcedureSessionRaw> rows) {
+    final created = day.copyWith(id: (days._nextId++).toString());
+    days._workdays.add(created);
+    for (final row in rows) {
+      sessions._sessions.add(
+          row.copyWith(id: (sessions._nextId++).toString(), dayId: created.id));
+    }
+    return created;
   }
 }
 

@@ -11,7 +11,7 @@ final class ProjectDocumentIdAllocator
   })  : _generator = SequentialIdGenerator(startAt: nextId),
         _onChanged = onChanged;
 
-  final SequentialIdGenerator _generator;
+  SequentialIdGenerator _generator;
   final void Function() _onChanged;
 
   int nextId() {
@@ -19,6 +19,16 @@ final class ProjectDocumentIdAllocator
     markChanged();
     _onChanged();
     return nextId;
+  }
+
+  /// Stage IDs for a synchronous batch. Failed preparation consumes no IDs.
+  T allocateBatch<T>(T Function(int Function() nextId) commit) {
+    final staged = SequentialIdGenerator(startAt: _generator.currentValue + 1);
+    final result = commit(staged.nextId);
+    _generator = staged;
+    markChanged();
+    _onChanged();
+    return result;
   }
 
   @override
