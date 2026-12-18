@@ -68,36 +68,30 @@ final class BuildProcedureStatisticsDocumentUseCase {
             _ReportEntry(session, name, isOwn: false));
       }
     }
-    final participants = humans.where((item) => item.isParticipant).toList()
-      ..sort(_compareHumans);
-    final assistants = humans.where((item) => item.isAssistant).toList()
-      ..sort(_compareHumans);
+    final pages = <ProcedureStatisticsPage>[];
+    for (final role in [SeminarRole.participant, SeminarRole.assistant]) {
+      final people = humans.where((human) => human.seminarRole == role).toList()
+        ..sort(_compareHumans);
+      if (people.isEmpty) continue;
+      for (var offset = 0;
+          offset == 0 || offset < workdays.length;
+          offset += 4) {
+        final pageWorkdays = <Workday?>[
+          for (var index = offset; index < offset + 4; index++)
+            index < workdays.length ? workdays[index] : null,
+        ];
+        pages.add(ProcedureStatisticsPage(
+          role: role,
+          workdays: pageWorkdays,
+          rows: [
+            for (final human in people)
+              _row(human, pageWorkdays, cells, isAssistant: human.isAssistant),
+          ],
+        ));
+      }
+    }
     return ProcedureStatisticsDocument(
-      fileName: _fileName(workdays),
-      pages: [
-        for (var offset = 0;
-            offset < workdays.length || (offset == 0 && workdays.isEmpty);
-            offset += 4)
-          () {
-            final pageWorkdays = <Workday?>[
-              for (var index = 0; index < 4; index++)
-                offset + index < workdays.length
-                    ? workdays[offset + index]
-                    : null
-            ];
-            return ProcedureStatisticsPage(
-              workdays: pageWorkdays,
-              rows: [
-                for (final human in participants)
-                  _row(human, pageWorkdays, cells, isAssistant: false),
-                const ProcedureStatisticsRow(name: 'Сопровождающие', cells: []),
-                for (final human in assistants)
-                  _row(human, pageWorkdays, cells, isAssistant: true),
-              ],
-            );
-          }(),
-      ],
-    );
+        fileName: _fileName(workdays), pages: pages);
   }
 
   String _fileName(List<Workday> workdays) {

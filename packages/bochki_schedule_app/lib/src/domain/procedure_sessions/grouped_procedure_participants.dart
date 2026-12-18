@@ -18,11 +18,28 @@ final class GroupedProcedureKey {
   final String procedureKindId;
   final String? assistantId;
 
+  factory GroupedProcedureKey.fromSession(ProcedureSessionRaw session) =>
+      GroupedProcedureKey(
+        dayId: session.dayId,
+        startTime: session.startTime,
+        procedureKindId: session.procedureKindId,
+        assistantId: session.companionId,
+      );
+
   bool matches(ProcedureSessionRaw session) =>
-      session.dayId == dayId &&
-      session.startTime == startTime &&
-      session.procedureKindId == procedureKindId &&
-      session.assistantId == assistantId;
+      this == GroupedProcedureKey.fromSession(session);
+
+  @override
+  bool operator ==(Object other) =>
+      other is GroupedProcedureKey &&
+      other.dayId == dayId &&
+      other.startTime == startTime &&
+      other.procedureKindId == procedureKindId &&
+      other.assistantId == assistantId;
+
+  @override
+  int get hashCode =>
+      Object.hash(dayId, startTime, procedureKindId, assistantId);
 }
 
 final class GroupedProcedureParticipant {

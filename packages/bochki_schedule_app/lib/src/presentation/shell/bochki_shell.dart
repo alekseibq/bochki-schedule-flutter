@@ -12,6 +12,7 @@ import '../../features/participants/participants_view_model.dart';
 import '../../features/print_presets/print_preset_params_dialog.dart';
 import '../../features/print_presets/print_preset_params_view_model.dart';
 import '../../features/procedure_sessions/procedure_session_dialog.dart';
+import '../../features/procedure_sessions/procedure_session_table_row.dart';
 import '../../features/procedure_sessions/procedure_session_editor_operations.dart';
 import '../../features/procedure_sessions/procedure_session_editor_view_model.dart';
 import '../../features/procedure_sessions/procedure_sessions_view_model.dart';
@@ -1521,6 +1522,13 @@ class _ProcedureSessionFilters extends StatelessWidget {
                       viewModel.setShowConflictsOnly(value ?? false),
                 ),
                 const Text('Показать только конфликты'),
+                const SizedBox(width: 24),
+                Checkbox(
+                  key: const Key('procedure_sessions_compress_checkbox'),
+                  value: viewModel.isCompressed,
+                  onChanged: (value) => viewModel.setCompressed(value ?? false),
+                ),
+                const Text('Сжать'),
               ],
             ),
           ],
@@ -1650,7 +1658,7 @@ class _ProcedureSessionsTableState extends State<_ProcedureSessionsTable> {
 
   @override
   Widget build(BuildContext context) {
-    final entries = widget.viewModel.entries;
+    final entries = widget.viewModel.tableRows;
     if (entries.isEmpty) {
       return Center(
         child: Text(
@@ -1715,7 +1723,8 @@ class _ProcedureSessionsTableState extends State<_ProcedureSessionsTable> {
     );
   }
 
-  Widget _buildRow(dynamic entry) {
+  Widget _buildRow(ProcedureSessionTableRow row) {
+    final entry = row.entry;
     final isSelected = widget.viewModel.selectedEntryId == entry.id;
     final hasConflicts = entry.hasConflicts;
     return Listener(
@@ -1723,7 +1732,7 @@ class _ProcedureSessionsTableState extends State<_ProcedureSessionsTable> {
       child: GestureDetector(
         key: Key('procedure_session_row_${entry.id}'),
         onTap: () => widget.viewModel.selectEntry(entry.id),
-        onDoubleTap: () => widget.onEdit(entry.id),
+        onDoubleTap: row.isSummary ? null : () => widget.onEdit(entry.id),
         child: Container(
           key: Key('procedure_session_row_content_${entry.id}'),
           height: _rowHeight,
@@ -1740,17 +1749,26 @@ class _ProcedureSessionsTableState extends State<_ProcedureSessionsTable> {
                     width: _columnWidths[0],
                     text: _dayText(entry),
                     textStyle: _rowTextStyle(hasConflicts)),
-                _buildPersonSummaryCell(
-                  width: _columnWidths[1],
-                  entry: entry,
-                  target: ScheduleConflictTarget.participant,
-                  entryId: entry.id,
-                  dayId: entry.dayId,
-                  column: 'participant',
-                  humanId: entry.participant?.id ?? entry.participantId,
-                  humanName: entry.participant?.name,
-                  fallbackText: _participantText(entry),
-                ),
+                if (row.groupNames case final names?)
+                  _buildConflictMarkedCell(
+                    width: _columnWidths[1],
+                    entry: entry,
+                    target: ScheduleConflictTarget.participant,
+                    text: 'Группа (${names.length})',
+                    tooltip: names.join('\n'),
+                  )
+                else
+                  _buildPersonSummaryCell(
+                    width: _columnWidths[1],
+                    entry: entry,
+                    target: ScheduleConflictTarget.participant,
+                    entryId: entry.id,
+                    dayId: entry.dayId,
+                    column: 'participant',
+                    humanId: entry.participant?.id ?? entry.participantId,
+                    humanName: entry.participant?.name,
+                    fallbackText: _participantText(entry),
+                  ),
                 _buildConflictMarkedCell(
                   width: _columnWidths[2],
                   entry: entry,
@@ -1800,23 +1818,27 @@ class _ProcedureSessionsTableState extends State<_ProcedureSessionsTable> {
                 _TableCell(
                   width: _columnWidths[7],
                   alignment: Alignment.center,
-                  child: TextButton(
-                    key: Key('procedure_session_edit_${entry.id}'),
-                    style: _compactButtonStyle,
-                    onPressed: () => widget.onEdit(entry.id),
-                    child: const Text('Изм.'),
-                  ),
+                  child: row.isSummary
+                      ? null
+                      : TextButton(
+                          key: Key('procedure_session_edit_${entry.id}'),
+                          style: _compactButtonStyle,
+                          onPressed: () => widget.onEdit(entry.id),
+                          child: const Text('Изм.'),
+                        ),
                 ),
                 _TableCell(
                   width: _columnWidths[8],
                   alignment: Alignment.center,
                   showRightDivider: false,
-                  child: TextButton(
-                    key: Key('procedure_session_delete_${entry.id}'),
-                    style: _compactButtonStyle,
-                    onPressed: () => widget.onDelete(entry.id),
-                    child: const Text('Удл.'),
-                  ),
+                  child: row.isSummary
+                      ? null
+                      : TextButton(
+                          key: Key('procedure_session_delete_${entry.id}'),
+                          style: _compactButtonStyle,
+                          onPressed: () => widget.onDelete(entry.id),
+                          child: const Text('Удл.'),
+                        ),
                 ),
               ],
             ),
@@ -1914,22 +1936,21 @@ class _ProcedureSessionsTableState extends State<_ProcedureSessionsTable> {
     required dynamic entry,
     required ScheduleConflictTarget target,
     required String text,
+    String? tooltip,
   }) {
     final messages = widget.viewModel.conflictMessagesFor(entry, target);
+    final label = Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final content = tooltip == null || tooltip.isEmpty
+        ? label
+        : Tooltip(message: tooltip, child: label);
     if (messages.isEmpty) {
-      return _TableCell(width: width, text: text);
+      return _TableCell(width: width, child: content);
     }
     return _TableCell(
       width: width,
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          Expanded(child: content),
           Tooltip(
             key: Key(
                 'procedure_session_conflict_marker_${entry.id}_${target.name}'),

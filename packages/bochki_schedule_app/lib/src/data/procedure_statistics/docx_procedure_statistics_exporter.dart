@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:bochki_schedule_infra/bochki_schedule_infra.dart';
 
+import '../../domain/humans/human.dart';
 import '../../domain/procedure_statistics/procedure_statistics_document.dart';
 import '../../domain/procedure_statistics/procedure_statistics_exporter.dart';
 
@@ -34,21 +35,26 @@ final class DocxProcedureStatisticsExporter
 
   String _document(ProcedureStatisticsDocument document) =>
       '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${[
-        for (var i = 0; i < document.pages.length; i++)
-          '${_table(document.pages[i])}${i + 1 < document.pages.length ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : ''}'
-      ].join()}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>''';
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${document.pages.isEmpty ? _paragraph('Нет данных') : [
+          for (var i = 0; i < document.pages.length; i++)
+            _section(document.pages[i], newPage: i > 0),
+        ].join()}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>''';
+
+  String _section(ProcedureStatisticsPage page, {required bool newPage}) {
+    final title = switch (page.role) {
+      SeminarRole.participant => 'Участники',
+      SeminarRole.assistant => 'Сопровождающие',
+    };
+    return '<w:p><w:pPr><w:keepNext/>${newPage ? '<w:pageBreakBefore/>' : ''}</w:pPr>'
+        '<w:r><w:rPr><w:b/></w:rPr><w:t>$title</w:t></w:r></w:p>'
+        '${_table(page)}';
+  }
+
   String _table(ProcedureStatisticsPage page) =>
       '<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="8"/><w:left w:val="single" w:sz="8"/><w:bottom w:val="single" w:sz="8"/><w:right w:val="single" w:sz="8"/><w:insideH w:val="single" w:sz="8"/><w:insideV w:val="single" w:sz="8"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="2300"/><w:gridCol w:w="2300"/><w:gridCol w:w="2300"/><w:gridCol w:w="2300"/></w:tblGrid>${_textRow([
             'Кто',
             ...page.workdays.map((day) => day?.name ?? '')
-          ], header: true)}${page.rows.map((row) => row.cells.isEmpty ? _textRow([
-              row.name,
-              '',
-              '',
-              '',
-              ''
-            ], header: true) : _dataRow(row)).join()}</w:tbl>';
+          ], header: true)}${page.rows.map(_dataRow).join()}</w:tbl>';
   String _textRow(List<String> values, {bool header = false}) =>
       '<w:tr>${values.map((value) => _cellText(value, bold: header)).join()}</w:tr>';
   String _dataRow(ProcedureStatisticsRow row) =>
