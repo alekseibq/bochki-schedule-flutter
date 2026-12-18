@@ -1,3 +1,4 @@
+import '../humans/human.dart';
 import '../workdays/workday.dart';
 
 final class ProcedureStatisticsDocument {
@@ -11,8 +12,10 @@ final class ProcedureStatisticsDocument {
 }
 
 final class ProcedureStatisticsPage {
-  const ProcedureStatisticsPage({required this.workdays, required this.rows});
+  const ProcedureStatisticsPage(
+      {required this.role, required this.workdays, required this.rows});
 
+  final SeminarRole role;
   final List<Workday?> workdays;
   final List<ProcedureStatisticsRow> rows;
 }

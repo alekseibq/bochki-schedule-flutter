@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:bochki_schedule_app/src/domain/humans/human.dart';
 import 'package:archive/archive.dart';
 import 'package:bochki_schedule_infra/bochki_schedule_infra.dart';
 import 'package:bochki_schedule_app/src/data/procedure_statistics/docx_procedure_statistics_exporter.dart';
@@ -23,9 +25,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'build_procedure_statistics_table_test.dart' as fixtures;
 
 class Days implements WorkdaysRepository {
+  Days(this.count);
+  final int count;
   @override
-  Future<List<Workday>> list() async =>
-      [Workday(id: '5', name: 'День', calendarDate: DateTime(2026, 1, 1))];
+  Future<List<Workday>> list() async => [
+        for (var i = 0; i < count; i++)
+          Workday(
+              id: '${5 + i}',
+              name: 'День ${i + 1}',
+              calendarDate: DateTime(2026, 1, i + 1)),
+      ];
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -92,25 +101,48 @@ class RecordingOpener implements DocumentOpener {
   }
 }
 
+class _People extends fixtures.HumansFake {
+  _People(this.role);
+  final SeminarRole? role;
+  @override
+  Future<List<Human>> list() async =>
+      (await super.list()).where((human) => human.seminarRole == role).toList();
+}
+
+BuildProcedureStatisticsDocumentUseCase _builder(
+    {int dayCount = 1, fixtures.HumansFake? humans}) {
+  final peopleSource = humans ?? fixtures.HumansFake();
+  final people = ListHumansUseCase(peopleSource);
+  final kinds = ListProcedureKindsUseCase(Kinds());
+  final days = ListWorkdaysUseCase(Days(dayCount));
+  final rich = ListRichProcedureSessionsUseCase(
+      listProcedureSessionsUseCase: ListProcedureSessionsUseCase(Sessions()),
+      listWorkdaysUseCase: days,
+      listHumansUseCase: people,
+      listProcedureKindsUseCase: kinds,
+      listAssistantsUseCase: ListAssistantsUseCase(fixtures.AssistantsFake()));
+  return BuildProcedureStatisticsDocumentUseCase(
+      listWorkdaysUseCase: days,
+      listHumansUseCase: people,
+      listRichProcedureSessionsUseCase: rich);
+}
+
 void main() {
+  test('skips absent roles and keeps the remaining role once per period',
+      () async {
+    for (final role in SeminarRole.values) {
+      final doc = await _builder(humans: _People(role)).execute();
+      expect(doc.pages.single.role, role);
+      expect(doc.pages.single.rows, hasLength(1));
+    }
+    expect((await _builder(humans: _People(null)).execute()).pages, isEmpty);
+  });
+
   test('builds and writes a DOCX before opening it', () async {
     final directory =
         await Directory.systemTemp.createTemp('accompaniment report ');
     addTearDown(() => directory.delete(recursive: true));
-    final people = ListHumansUseCase(fixtures.HumansFake());
-    final kinds = ListProcedureKindsUseCase(Kinds());
-    final days = ListWorkdaysUseCase(Days());
-    final rich = ListRichProcedureSessionsUseCase(
-        listProcedureSessionsUseCase: ListProcedureSessionsUseCase(Sessions()),
-        listWorkdaysUseCase: days,
-        listHumansUseCase: people,
-        listProcedureKindsUseCase: kinds,
-        listAssistantsUseCase:
-            ListAssistantsUseCase(fixtures.AssistantsFake()));
-    final builder = BuildProcedureStatisticsDocumentUseCase(
-        listWorkdaysUseCase: days,
-        listHumansUseCase: people,
-        listRichProcedureSessionsUseCase: rich);
+    final builder = _builder(dayCount: 6);
     final opener = RecordingOpener();
     final useCase = OpenProcedureStatisticsFileUseCase(
         saveUseCase: SaveProcedureStatisticsFileUseCase(
@@ -123,28 +155,37 @@ void main() {
     expect(opener.opened?.path, file.path);
     expect(await file.exists(), isTrue);
     final archive = ZipDecoder().decodeBytes(await file.readAsBytes());
-    expect(archive.files.map((entry) => entry.name),
-        contains('word/document.xml'));
+    final xml = utf8.decode(archive.findFile('word/document.xml')!.content);
+    final sections = xml.split('<w:pageBreakBefore/>');
+    expect(sections, hasLength(4));
+    for (var i = 0; i < sections.length; i++) {
+      final section = sections[i];
+      final title = i < 2 ? 'Участники' : 'Сопровождающие';
+      final person = i < 2 ? 'Участник' : 'Сопровождающий';
+      expect('<w:tbl>'.allMatches(section), hasLength(1));
+      expect('<w:tr>'.allMatches(section), hasLength(2));
+      expect(
+          section,
+          stringContainsInOrder([
+            '<w:b/>',
+            '>$title<',
+            '<w:tbl>',
+            '>Кто<',
+            for (final day in i.isEven ? [1, 2, 3, 4] : [5, 6]) '>День $day<',
+            '>$person<',
+            '</w:tbl>'
+          ]));
+    }
+    expect(xml, isNot(contains('w:tblHeader')));
   });
 
   test('filters participation and groups leader assignments by occurrence',
       () async {
-    final people = ListHumansUseCase(fixtures.HumansFake());
-    final kinds = ListProcedureKindsUseCase(Kinds());
-    final days = ListWorkdaysUseCase(Days());
-    final rich = ListRichProcedureSessionsUseCase(
-        listProcedureSessionsUseCase: ListProcedureSessionsUseCase(Sessions()),
-        listWorkdaysUseCase: days,
-        listHumansUseCase: people,
-        listProcedureKindsUseCase: kinds,
-        listAssistantsUseCase:
-            ListAssistantsUseCase(fixtures.AssistantsFake()));
-    final doc = await BuildProcedureStatisticsDocumentUseCase(
-            listWorkdaysUseCase: days,
-            listHumansUseCase: people,
-            listRichProcedureSessionsUseCase: rich)
-        .execute();
-    final rows = doc.pages.single.rows;
+    final doc = await _builder().execute();
+    expect(doc.pages.map((page) => page.role),
+        [SeminarRole.participant, SeminarRole.assistant]);
+    final rows = doc.pages.expand((page) => page.rows);
+    expect(rows, hasLength(2));
     final participant = rows
         .firstWhere((r) => r.name == 'Участник')
         .cells
