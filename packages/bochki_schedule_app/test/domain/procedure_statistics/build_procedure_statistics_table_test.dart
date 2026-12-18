@@ -38,8 +38,10 @@ class KindsFake implements ProcedureKindsRepository {
         ProcedureKind(
             id: '3',
             name: 'Бочка',
-            patternId: 'single',
-            participantBusyTime: 30)
+            patternId: 'curated',
+            participantBusyTime: 30),
+        ProcedureKind(
+            id: '6', name: 'Бег', patternId: 'single', participantBusyTime: 30)
       ];
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -65,16 +67,23 @@ class SessionsFake implements ProcedureSessionsRepository {
         ProcedureSessionRaw(
             id: '4',
             dayId: '5',
-            participantId: '2',
+            clientId: '2',
+            companionId: '1',
             procedureKindId: '3',
-            startTime: '09:00')
+            startTime: '09:00'),
+        ProcedureSessionRaw(
+            id: '7',
+            dayId: '8',
+            clientId: '1',
+            procedureKindId: '6',
+            startTime: '10:00')
       ];
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
-  test('empty columns consider all people but respect day and mode', () async {
+  test('empty columns respect people, day and procedure role', () async {
     final people = ListHumansUseCase(HumansFake());
     final kinds = ListProcedureKindsUseCase(KindsFake());
     final days = ListWorkdaysUseCase(DaysFake());
@@ -95,7 +104,23 @@ void main() {
         peopleFilter: ProcedureStatisticsPeopleFilter.participants,
         mode: ProcedureStatisticsMode.participation);
     expect(filtered.people.map((person) => person.id), ['1']);
-    expect(filtered.nonEmptyKindIds, {'3'});
+    expect(filtered.nonEmptyKindIds, isEmpty);
+    expect(filtered.total(filtered.people.single), 0);
+    for (final filter in [
+      ProcedureStatisticsPeopleFilter.assistants,
+      ProcedureStatisticsPeopleFilter.all
+    ]) {
+      final result = await build.execute(
+          dayId: '5',
+          peopleFilter: filter,
+          mode: ProcedureStatisticsMode.participation);
+      expect(result.nonEmptyKindIds, {'3'});
+    }
+    final onlyParticipants = await build.execute(
+        dayId: '8',
+        peopleFilter: ProcedureStatisticsPeopleFilter.assistants,
+        mode: ProcedureStatisticsMode.participation);
+    expect(onlyParticipants.nonEmptyKindIds, isEmpty);
     final otherDay = await build.execute(
         dayId: '6',
         peopleFilter: ProcedureStatisticsPeopleFilter.all,
@@ -105,6 +130,12 @@ void main() {
         dayId: '5',
         peopleFilter: ProcedureStatisticsPeopleFilter.all,
         mode: ProcedureStatisticsMode.assisting);
-    expect(assisting.kinds, isEmpty);
+    expect(assisting.kinds.map((kind) => kind.id), ['3']);
+    expect(assisting.nonEmptyKindIds, {'3'});
+    final assistants = await build.execute(
+        dayId: '5',
+        peopleFilter: ProcedureStatisticsPeopleFilter.assistants,
+        mode: ProcedureStatisticsMode.assisting);
+    expect(assistants.nonEmptyKindIds, isEmpty);
   });
 }

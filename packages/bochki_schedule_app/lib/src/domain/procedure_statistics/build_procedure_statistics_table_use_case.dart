@@ -69,7 +69,7 @@ final class BuildProcedureStatisticsTableUseCase {
         counts: counts,
         nonEmptyKindIds: {
           for (final kind in kinds)
-            if (allPeople
+            if (people
                 .any((human) => (counts['${human.id}/${kind.id}'] ?? 0) > 0))
               kind.id,
         });
