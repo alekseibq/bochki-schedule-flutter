@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.22.0
+
+Release date: 2026-12-18
+
+### Highlights
+
+- Create a new day from an existing schedule.
+- Find a person as either client or companion and collapse group sessions in the main schedule.
+- Hide procedure columns that are empty for the selected people, day and mode.
+- Print participants and assistants separately in the accompaniment DOCX report.
+
+### Details
+
+- #289 Copy a workday and its assignments.
+- #291 Filter by either role and show group summaries with conflicts.
+- #292 Respect the people filter when hiding empty statistics columns.
+- #293 Start each role and four-day block on a new page in the DOCX report.
+
 ## v0.21.1
 
 Release date: 2026-12-15
