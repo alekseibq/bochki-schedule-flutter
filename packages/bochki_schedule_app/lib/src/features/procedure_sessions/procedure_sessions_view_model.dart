@@ -29,6 +29,7 @@ import '../../domain/workdays/list_workdays_use_case.dart';
 import '../../domain/workdays/workday.dart';
 
 import 'procedure_session_submit_result.dart';
+import 'procedure_session_table_row.dart';
 
 final class ProcedureSessionsViewModel extends ChangeNotifier {
   static const String draftConflictSessionId = '__draft_procedure_session__';
@@ -102,6 +103,7 @@ final class ProcedureSessionsViewModel extends ChangeNotifier {
   String? _selectedProcedureKindId;
   String? _selectedParticipantId;
   bool _showConflictsOnly = false;
+  bool _isCompressed = false;
   ProcedureSessionRaw? _lastSavedProcedureSession;
   int _nextSaveOperationId = 1;
 
@@ -122,6 +124,20 @@ final class ProcedureSessionsViewModel extends ChangeNotifier {
   String? get selectedDayId => _selectedDayId;
   String? get selectedProcedureKindId => _selectedProcedureKindId;
   String? get selectedParticipantId => _selectedParticipantId;
+  bool get isCompressed => _isCompressed;
+  List<ProcedureSessionTableRow> get tableRows => buildProcedureSessionRows(
+        allEntries: _allEntries,
+        visibleEntries: entries,
+        compressed: _isCompressed,
+        selectedId: _selectedEntryId,
+      );
+
+  void setCompressed(bool value) {
+    if (_isCompressed == value) return;
+    _isCompressed = value;
+    notifyListeners();
+  }
+
   bool get showConflictsOnly => _showConflictsOnly;
 
   ProcedureSessionTooltipData personScheduleTooltip({
@@ -157,7 +173,7 @@ final class ProcedureSessionsViewModel extends ChangeNotifier {
         entry.conflicts
             .where((conflict) => conflict.targets.contains(target))
             .toList(growable: false),
-      );
+      ).toSet().toList(growable: false);
 
   Future<void> load() async {
     _isLoading = true;
@@ -217,6 +233,7 @@ final class ProcedureSessionsViewModel extends ChangeNotifier {
       return;
     }
     _showConflictsOnly = value;
+    _syncSelection();
     notifyListeners();
   }
 
@@ -440,7 +457,8 @@ final class ProcedureSessionsViewModel extends ChangeNotifier {
         return false;
       }
       if (_selectedParticipantId != null &&
-          entry.participantId != _selectedParticipantId) {
+          entry.raw.clientId != _selectedParticipantId &&
+          entry.raw.companionId != _selectedParticipantId) {
         return false;
       }
       return true;

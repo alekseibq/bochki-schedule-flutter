@@ -88,8 +88,7 @@ void main() {
     expect(find.byKey(const Key('procedure_statistics_day')), findsOneWidget);
   });
 
-  testWidgets(
-      'participant filter includes assistants and matches the client role',
+  testWidgets('participant filter matches either role and resets to all',
       (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
@@ -124,6 +123,12 @@ void main() {
             assistantId: '2',
             startTime: '10:00',
             procedureKindId: '4'),
+        ProcedureSessionRaw(
+            id: '7',
+            dayId: '3',
+            clientId: '1',
+            startTime: '11:00',
+            procedureKindId: '4'),
       ],
     );
     await tester.pumpWidget(BochkiScheduleApp(
@@ -135,7 +140,120 @@ void main() {
     await tester.tap(find.text('Мария').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('procedure_session_row_5')), findsOneWidget);
-    expect(find.byKey(const Key('procedure_session_row_6')), findsNothing);
+    expect(find.byKey(const Key('procedure_session_row_6')), findsOneWidget);
+    expect(find.byKey(const Key('procedure_session_row_7')), findsNothing);
+    await tester
+        .tap(find.byKey(const Key('procedure_sessions_participant_filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Все').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('procedure_session_row_7')), findsOneWidget);
+  });
+
+  testWidgets('compression filters assignments before showing whole groups',
+      (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final context = _buildTestContext(
+      participants: [
+        Participant(id: '1', name: 'Иван'),
+        Participant(id: '2', name: 'Анна'),
+      ],
+      assistants: [Assistant(id: '3', name: 'Мария')],
+      workdays: [
+        Workday(id: '4', name: 'День', calendarDate: DateTime(2026, 1, 1))
+      ],
+      procedureKinds: [
+        ProcedureKind(
+            id: '5',
+            patternId: 'grouped',
+            name: 'Медитация',
+            participantBusyTime: 30,
+            assistantBusyTime: 30),
+        ProcedureKind(
+            id: '6',
+            patternId: ProcedureKindPatterns.single.patternId,
+            name: 'Бег',
+            participantBusyTime: 30),
+      ],
+      procedureSessions: [
+        for (final (id, client, start) in [
+          ('7', '1', '09:00'),
+          ('8', '2', '09:00'),
+          ('9', '2', '10:00')
+        ])
+          ProcedureSessionRaw(
+              id: id,
+              dayId: '4',
+              clientId: client,
+              companionId: '3',
+              startTime: start,
+              procedureKindId: '5'),
+        ProcedureSessionRaw(
+            id: '10',
+            dayId: '4',
+            clientId: '2',
+            startTime: '09:10',
+            procedureKindId: '6'),
+      ],
+    );
+    await tester.pumpWidget(BochkiScheduleApp(
+        services: context.services, enableDesktopWindows: false));
+    await tester.pumpAndSettle();
+
+    Future<void> tapKey(String key) async {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> selectPerson(String name) async {
+      await tapKey('procedure_sessions_participant_filter');
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    const compress = 'procedure_sessions_compress_checkbox';
+    expect(tester.widget<Checkbox>(find.byKey(const Key(compress))).value,
+        isFalse);
+    await tapKey('procedure_session_row_8');
+    await tapKey(compress);
+    expect(find.text('Группа (2)'), findsOneWidget);
+    expect(find.text('Группа (1)'), findsOneWidget);
+    expect(find.byTooltip('Анна\nИван'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Изм.'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Удл.'), findsOneWidget);
+    expect(find.byKey(const Key('procedure_session_edit_10')), findsOneWidget);
+    expect(
+        tester
+            .widget<GestureDetector>(
+                find.byKey(const Key('procedure_session_row_8')))
+            .onDoubleTap,
+        isNull);
+    await tapKey(compress);
+    final selected = tester.widget<Container>(
+        find.byKey(const Key('procedure_session_row_content_8')));
+    expect(
+        (selected.decoration as BoxDecoration).color, const Color(0xFFE7F1FB));
+    await selectPerson('Иван');
+    expect(find.byKey(const Key('procedure_session_row_8')), findsNothing);
+    await tapKey(compress);
+    expect(find.text('Группа (2)'), findsOneWidget);
+    expect(find.byTooltip('Анна\nИван'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Изм.'), findsNothing);
+    expect(find.widgetWithText(TextButton, 'Удл.'), findsNothing);
+    final marker = find
+        .byKey(const Key('procedure_session_conflict_marker_7_participant'));
+    expect(tester.widget<Tooltip>(marker).message, contains('Анна'));
+    await tapKey('procedure_sessions_conflicts_checkbox');
+    expect(find.text('Конфликтов по текущим фильтрам нет.'), findsOneWidget);
+    for (final person in ['Анна', 'Мария']) {
+      await selectPerson(person);
+      expect(find.text('Группа (2)'), findsOneWidget);
+      expect(find.text('Группа (1)'), findsNothing);
+    }
+    expect(find.byKey(const Key('procedure_session_row_10')), findsNothing);
   });
 
   test('package exports compile', () {
